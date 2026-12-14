@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Category - ELRS{% endblock %}
+
+{% block content %}
+
+<div class="py-4">
+
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+
+            <div class="card shadow-sm">
+
+                <div class="card-header bg-danger text-white py-3">
+                    <h5 class="mb-0">Delete category</h5>
+                </div>
+
+                <div class="card-body">
+
+                    {% if cannot_delete %}
+                        <div class="alert alert-warning">
+                            This category cannot be deleted because it
+                            contains subcategories or assigned assets.
+                        </div>
+                    {% else %}
+                        <p>
+                            Are you sure you want to delete the category
+                            <strong>{{ category.name }}</strong>?
+                        </p>
+
+                        <p class="text-muted">
+                            This action cannot be undone.
+                        </p>
+                    {% endif %}
+
+                    <div class="d-flex gap-2">
+
+                        {% if cannot_delete %}
+                            <a href="{% url 'assets:category_list' %}"
+                               class="btn btn-outline-secondary">
+                                Back to categories
+                            </a>
+                        {% else %}
+                            <form method="post">
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="btn btn-danger">
+                                    Delete category
+                                </button>
+                            </form>
+
+                            <a href="{% url 'assets:category_list' %}"
+                               class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+                        {% endif %}
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,49 @@
+
+<li class="list-group-item border-0">
+
+    <div class="d-flex justify-content-between align-items-center">
+
+        <div>
+            <strong>{{ node.category.name }}</strong>
+
+            {% if node.category.description %}
+                <p class="text-muted small mb-0">
+                    {{ node.category.description }}
+                </p>
+            {% endif %}
+        </div>
+
+        {% if user.is_it_manager %}
+            <div class="d-flex gap-2">
+                <a href="{% url 'assets:category_edit' pk=node.category.pk %}"
+                   class="btn btn-sm btn-outline-primary">
+                    Edit
+                </a>
+
+                <a
+                    href="{% url 'assets:category_create' %}?parent={{ node.category.pk }}"
+                    class="btn btn-sm btn-outline-secondary"
+                >
+                    Add subcategory
+                </a>
+
+                <a
+                    href="{% url 'assets:category_delete' pk=node.category.pk %}"
+                    class="btn btn-sm btn-outline-danger"
+                >
+                    Delete
+                </a>
+            </div>
+        {% endif %}
+
+    </div>
+
+    {% if node.children %}
+        <ul class="list-group list-group-flush ms-4 mt-2">
+            {% for child in node.children %}
+                {% include "assets/components/category_tree.html" with node=child %}
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+</li>

@@ -15,6 +15,29 @@
                         <li class="nav-item"><a class="nav-link" href="{% url 'accounts:user_list' %}">Users</a></li>
                     {% endif %}
                     <!-- Links for future modules (Assets, Licenses, etc.) will be added here -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle"
+                           href="#"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            Assets
+                        </a>
+
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" href="{% url 'assets:asset_list' %}">
+                                    Asset list
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'assets:category_list' %}">
+                                    Categories
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    <!-- Links for future modules (Employees, Assets, Licenses, etc.) will be added here -->
                 </ul>
 
                 <div class="d-flex align-items-center gap-3">
