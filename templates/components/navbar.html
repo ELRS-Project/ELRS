@@ -1,3 +1,4 @@
+{% if not request.user.is_authenticated or not request.user.must_change_password %}
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
     <div class="container">
         <a class="navbar-brand fw-bold" href="{% url 'accounts:dashboard' %}">ELRS</a>
@@ -6,10 +7,14 @@
         </button>
 
         <div class="collapse navbar-collapse" id="mainNavbar">
-            {% if user.is_authenticated %}
+            {% if request.user.is_authenticated %}
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link" href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'employees:employee_list' %}">Employees</a></li>
+                    {% if request.user.is_admin %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'accounts:user_list' %}">Users</a></li>
+                    {% endif %}
+                    <!-- Links for future modules (Assets, Licenses, etc.) will be added here -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle"
                            href="#"
@@ -37,7 +42,7 @@
 
                 <div class="d-flex align-items-center gap-3">
                     <span class="navbar-text text-white">
-                        {{ user.username }} <span class="badge bg-secondary">{{ user.get_role_display }}</span>
+                        {{ request.user.username }} <span class="badge bg-secondary">{{ request.user.get_role_display }}</span>
                     </span>
                     <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-secondary btn-sm text-white">Change password</a>
                     <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
@@ -49,3 +54,4 @@
         </div>
     </div>
 </nav>
+{% endif %}

@@ -18,6 +18,16 @@ class User(AbstractUser):
         default=Role.EMPLOYEE,
         verbose_name="System role"
     )
+    must_change_password = models.BooleanField(
+        default=False,
+        help_text="Forces the user to set a new password upon next login."
+    )
+    temporary_password = models.CharField(
+        max_length=128,
+        blank=True,
+        null=True,
+        help_text="Stores the active temporary password until the user sets their own."
+    )
 
     @property
     def is_admin(self):
