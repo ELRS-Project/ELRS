@@ -1,3 +1,256 @@
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.contrib import messages
+from django.db.models import ProtectedError
+from django.contrib.auth.decorators import login_required
 
-# Create your views here.
+from .forms import AssetCategoryForm, AssetForm
+
+from .models import AssetCategory, Asset
+
+from .decorators import it_management_required
+
+@login_required
+def category_list(request):
+    """Display asset categories in a hierarchical structure."""
+
+    categories = list(
+        AssetCategory.objects
+        .all()
+        .order_by("name")
+    )
+
+    categories_by_parent = {}
+
+    for category in categories:
+        categories_by_parent.setdefault(category.parent_id, []).append(category)
+
+    def build_tree(parent_id=None):
+        """Recursively build the category hierarchy."""
+
+        result = []
+
+        for category in categories_by_parent.get(parent_id, []):
+            result.append({
+                "category": category,
+                "children": build_tree(category.pk),
+            })
+
+        return result
+
+    category_tree = build_tree()
+
+    return render(
+        request,
+        "assets/category_list.html",
+        {"category_tree": category_tree}
+    )
+
+@it_management_required
+def category_create(request):
+    """Handle the creation of a new asset category."""
+
+    parent_id = request.GET.get("parent")
+    parent_category = None
+
+    if parent_id:
+        parent_category = get_object_or_404(
+            AssetCategory,
+            pk=parent_id,
+        )
+
+    if request.method == "POST":
+        form = AssetCategoryForm(request.POST)
+
+        if form.is_valid():
+            form.save()
+            return redirect("assets:category_list")
+    else:
+        form = AssetCategoryForm(
+            initial={"parent": parent_category}
+        )
+
+    return render(
+        request,
+        "assets/category_form.html",
+        {
+            "form": form,
+            "page_title": "Add category",
+        }
+    )
+
+@it_management_required
+def category_edit(request, pk):
+    """Handle updating an existing asset category."""
+
+    category = get_object_or_404(AssetCategory, pk=pk)
+
+    if request.method == "POST":
+        form = AssetCategoryForm(request.POST, instance=category)
+
+        if form.is_valid():
+            form.save()
+            return redirect("assets:category_list")
+    else:
+        form = AssetCategoryForm(instance=category)
+
+    return render(
+        request,
+        "assets/category_form.html",
+        {
+            "form": form,
+            "page_title": "Edit category",
+            "category": category,
+        }
+    )
+
+@it_management_required
+def category_delete(request, pk):
+    """Handle the deletion of an asset category."""
+
+    category = get_object_or_404(AssetCategory, pk=pk)
+
+    if request.method == "POST":
+        if category.children.exists() or category.assets.exists():
+            return render(
+                request,
+                "assets/category_confirm_delete.html",
+                {
+                    "category": category,
+                    "cannot_delete": True,
+                }
+            )
+
+        category.delete()
+        return redirect("assets:category_list")
+
+    return render(
+        request,
+        "assets/category_confirm_delete.html",
+        {"category": category}
+    )
+
+@login_required
+def asset_list(request):
+    """Display and filter the list of assets."""
+    assets = Asset.objects.select_related("category").all()
+
+    search_query = request.GET.get("q", "").strip()
+    category_id = request.GET.get("category", "")
+    status = request.GET.get("status", "")
+
+    if search_query:
+        assets = assets.filter(
+            Q(asset_tag__icontains=search_query)
+            | Q(manufacturer__icontains=search_query)
+            | Q(model__icontains=search_query)
+            | Q(serial_number__icontains=search_query)
+        )
+
+    if category_id:
+        assets = assets.filter(category_id=category_id)
+
+    if status:
+        assets = assets.filter(status=status)
+
+    paginator = Paginator(assets, 20)
+    page_number = request.GET.get("page")
+    page_obj = paginator.get_page(page_number)
+
+    categories = AssetCategory.objects.filter(
+        children__isnull=True
+    ).order_by("name").distinct()
+
+    return render(
+        request,
+        "assets/asset_list.html",
+        {
+            "page_obj": page_obj,
+            "categories": categories,
+            "search_query": search_query,
+            "selected_category": category_id,
+            "selected_status": status,
+            "status_choices": Asset.Status.choices,
+        },
+    )
+
+@it_management_required
+def asset_create(request):
+    """Handle the creation of a new asset."""
+    if request.method == "POST":
+        form = AssetForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect("assets:asset_list")
+    else:
+        form = AssetForm()
+
+    return render(
+        request,
+        "assets/asset_form.html",
+        {
+            "form": form,
+            "page_title": "Add equipment",
+        },
+    )
+
+@login_required
+def asset_detail(request, pk):
+    """Display details of a specific asset."""
+    asset = get_object_or_404(
+        Asset.objects.select_related("category"),
+        pk=pk,
+    )
+
+    return render(
+        request,
+        "assets/asset_detail.html",
+        {"asset": asset},
+    )
+
+@it_management_required
+def asset_edit(request, pk):
+    """Handle updating an existing asset."""
+    asset = get_object_or_404(Asset, pk=pk)
+
+    if request.method == "POST":
+        form = AssetForm(request.POST, instance=asset)
+        if form.is_valid():
+            form.save()
+            return redirect("assets:asset_detail", pk=asset.pk)
+    else:
+        form = AssetForm(instance=asset)
+
+    return render(
+        request,
+        "assets/asset_form.html",
+        {
+            "form": form,
+            "page_title": "Edit equipment",
+            "asset": asset,
+        },
+    )
+
+@it_management_required
+def asset_delete(request, pk):
+    """Handle the deletion of an asset."""
+    asset = get_object_or_404(Asset, pk=pk)
+
+    if request.method == "POST":
+        try:
+            asset.delete()
+            messages.success(request, "Equipment has been deleted successfully.")
+            return redirect("assets:asset_list")
+        except ProtectedError:
+            messages.error(
+                request,
+                "This equipment cannot be deleted because it has related records."
+            )
+            return redirect("assets:asset_detail", pk=asset.pk)
+
+    return render(
+        request,
+        "assets/asset_confirm_delete.html",
+        {"asset": asset},
+    )
