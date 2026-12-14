@@ -1,14 +1,41 @@
-from django.contrib.auth import login
+import secrets
+import string
+
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView, PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, TemplateView
-from .forms import CustomUserCreationForm, CustomPasswordChangeForm
+from django.views import View
+from django.views.generic import CreateView, TemplateView, ListView, UpdateView
+
+from .forms import (
+    AdminUserCreationForm,
+    CustomPasswordChangeForm,
+    CustomSetPasswordForm,
+    UserRoleUpdateForm,
+)
+from .models import User
+from .permissions import AdminRequiredMixin
+
+
+def generate_temporary_password(length: int = 12) -> str:
+    """Generate a cryptographically secure password meeting system complexity rules."""
+    upper = secrets.choice(string.ascii_uppercase)
+    lower = secrets.choice(string.ascii_lowercase)
+    digit = secrets.choice(string.digits)
+    special = secrets.choice("!@#$%^&*")
+    alphabet = string.ascii_letters + string.digits + "!@#$%^&*"
+    rest = [secrets.choice(alphabet) for _ in range(length - 4)]
+    chars = list(upper + lower + digit + special) + rest
+    secrets.SystemRandom().shuffle(chars)
+    return "".join(chars)
+
 
 class CustomLoginView(LoginView):
     """Handle user authentication using a custom Bootstrap template."""
-    template_name = 'registration/login.html'
+    template_name = 'accounts/login.html'
     redirect_authenticated_user = True
 
 
@@ -21,22 +48,151 @@ class DashboardView(LoginRequiredMixin, TemplateView):
     """Render the main system dashboard for authenticated users."""
     template_name = 'dashboard/dashboard.html'
 
-class RegisterView(CreateView):
-    """Handle new user registration and automatically log them in."""
-    form_class = CustomUserCreationForm
-    template_name = 'registration/register.html'
+
+class CustomPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
+    """
+    Allow authenticated users to change their password.
+    Skips old_password verification when must_change_password is active.
+    """
+    template_name = 'accounts/password_change.html'
     success_url = reverse_lazy('accounts:dashboard')
+
+    def get_form_class(self):
+        if self.request.user.must_change_password:
+            return CustomSetPasswordForm
+        return CustomPasswordChangeForm
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        login(self.request, self.object)
+        if self.request.user.must_change_password or self.request.user.temporary_password:
+            self.request.user.must_change_password = False
+            self.request.user.temporary_password = None
+            self.request.user.save(update_fields=['must_change_password', 'temporary_password'])
+            messages.success(
+                self.request,
+                "Your password has been set. You now have full access to the system."
+            )
+        else:
+            messages.success(self.request, "Your password has been changed successfully.")
         return response
 
-class CustomPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
-    """Allow authenticated users to change their own password."""
-    template_name = 'registration/password_change.html'
-    success_url = reverse_lazy('accounts:dashboard')
 
-class DashboardView(LoginRequiredMixin, TemplateView):
-    """Render the main system dashboard."""
-    template_name = 'dashboard/dashboard.html'
+class UserListView(AdminRequiredMixin, ListView):
+    """Display a list of all system users for Administrators."""
+    model = User
+    template_name = 'accounts/user_list.html'
+    context_object_name = 'users'
+    ordering = ['username']
+
+
+class UserCreateView(AdminRequiredMixin, CreateView):
+    """Allow Administrators to create new user accounts with a random temporary password."""
+    model = User
+    form_class = AdminUserCreationForm
+    template_name = 'accounts/user_form.html'
+    success_url = reverse_lazy('accounts:user_list')
+
+    def form_valid(self, form):
+        user = form.save(commit=False)
+        temp_password = generate_temporary_password()
+        user.set_password(temp_password)
+        user.must_change_password = True
+        user.temporary_password = temp_password
+        user.save()
+
+        messages.success(
+            self.request,
+            f"User '{user.username}' created. Temporary password: {temp_password}"
+        )
+        return super().form_valid(form)
+
+
+class UserShowTempPasswordView(AdminRequiredMixin, View):
+    """Re-display the active temporary password for a user who has not yet changed it."""
+    def get(self, request, pk):
+        target_user = get_object_or_404(User, pk=pk)
+        if target_user.must_change_password and target_user.temporary_password:
+            messages.info(
+                request,
+                f"Active temporary password for '{target_user.username}': {target_user.temporary_password}"
+            )
+        else:
+            messages.warning(
+                request,
+                f"User '{target_user.username}' has already set their own password."
+            )
+        return redirect('accounts:user_list')
+
+
+class UserResetPasswordView(AdminRequiredMixin, View):
+    """Generate a new temporary password for an existing user and force change on next login."""
+    def post(self, request, pk):
+        target_user = get_object_or_404(User, pk=pk)
+
+        if target_user == request.user:
+            messages.error(request, "You cannot reset your own password here. Use 'Change Password' instead.")
+            return redirect('accounts:user_list')
+
+        if target_user.is_superuser and not request.user.is_superuser:
+            messages.error(request, "Only a superuser can reset another superuser's password.")
+            return redirect('accounts:user_list')
+
+        temp_password = generate_temporary_password()
+        target_user.set_password(temp_password)
+        target_user.must_change_password = True
+        target_user.temporary_password = temp_password
+        target_user.save(update_fields=['password', 'must_change_password', 'temporary_password'])
+
+        messages.success(
+            request,
+            f"Password reset for '{target_user.username}'. New temporary password: {temp_password}"
+        )
+        return redirect('accounts:user_list')
+
+
+class UserRoleUpdateView(AdminRequiredMixin, SuccessMessageMixin, UpdateView):
+    """Allow Administrators to update another user's role."""
+    model = User
+    form_class = UserRoleUpdateForm
+    template_name = 'accounts/user_role_form.html'
+    context_object_name = 'target_user'
+    success_url = reverse_lazy('accounts:user_list')
+    success_message = "User role has been updated successfully."
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['request_user'] = self.request.user
+        return kwargs
+
+
+class UserToggleActiveView(AdminRequiredMixin, View):
+    """
+    Safely activate or deactivate (soft-delete) a user account
+    instead of permanently deleting database records.
+    """
+    def post(self, request, pk):
+        target_user = get_object_or_404(User, pk=pk)
+
+        if target_user == request.user:
+            messages.error(request, "You cannot deactivate your own account.")
+            return redirect('accounts:user_list')
+
+        if target_user.is_superuser and not request.user.is_superuser:
+            messages.error(request, "Only a superuser can deactivate another superuser account.")
+            return redirect('accounts:user_list')
+
+        if target_user.is_active and target_user.role == User.Role.ADMIN:
+            other_active_admins = User.objects.filter(
+                role=User.Role.ADMIN,
+                is_active=True
+            ).exclude(pk=target_user.pk).exists()
+            if not other_active_admins:
+                messages.error(request, "Cannot deactivate the last active administrator.")
+                return redirect('accounts:user_list')
+
+        target_user.is_active = not target_user.is_active
+        target_user.save(update_fields=['is_active'])
+
+        status_label = "activated" if target_user.is_active else "deactivated"
+        messages.success(request, f"User '{target_user.username}' has been {status_label}.")
+        return redirect('accounts:user_list')

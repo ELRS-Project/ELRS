@@ -9,11 +9,7 @@ class AdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     def test_func(self):
         return self.request.user.is_authenticated and self.request.user.is_admin
 
-
-class ITManagerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
-    """
-    Access control mixin restricting view access to users with
-    IT Manager or Administrator privileges.
-    """
+class ITManagerOrAdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """Restrict access to Administrators and IT Managers (blocks EMPLOYEE role)."""
     def test_func(self):
-        return self.request.user.is_authenticated and self.request.user.is_it_manager
+        return self.request.user.is_authenticated and self.request.user.is_it_manager_or_admin

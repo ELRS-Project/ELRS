@@ -14,19 +14,21 @@
     </div>
 
     <div class="d-flex gap-2">
-        <a
-            href="{% url 'employees:employee_edit' pk=employee.pk %}"
-            class="btn btn-primary"
-        >
-            Edit employee
-        </a>
+        {% if request.user.is_admin %}
+            <a
+                href="{% url 'employees:employee_edit' pk=employee.pk %}"
+                class="btn btn-primary"
+            >
+                Edit employee
+            </a>
 
-        <a
-            href="{% url 'employees:employee_delete' pk=employee.pk %}"
-            class="btn btn-outline-danger"
-        >
-            Delete employee
-        </a>
+            <a
+                href="{% url 'employees:employee_delete' pk=employee.pk %}"
+                class="btn btn-outline-danger"
+            >
+                Delete employee
+            </a>
+        {% endif %}
     </div>
 </div>
 
