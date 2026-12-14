@@ -1,0 +1,48 @@
+
+{% extends "base.html" %}
+
+{% block title %}Asset Categories - ELRS{% endblock %}
+
+{% block content %}
+
+<div class="py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">Asset Categories</h2>
+            <p class="text-muted mb-0">
+                Manage equipment categories and their hierarchy.
+            </p>
+        </div>
+
+        {% if user.is_it_manager %}
+            <a href="{% url 'assets:category_create' %}"
+               class="btn btn-primary">
+                Add category
+            </a>
+        {% endif %}
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">Category structure</h5>
+        </div>
+
+        <div class="card-body">
+            {% if category_tree %}
+                <ul class="list-group list-group-flush">
+                    {% for node in category_tree %}
+                        {% include "assets/components/category_tree.html" with node=node %}
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted mb-0">
+                    No categories have been created yet.
+                </p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

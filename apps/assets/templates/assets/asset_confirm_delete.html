@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Delete Equipment - ELRS{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-danger text-white py-3">
+                    <h5 class="mb-0">Delete equipment</h5>
+                </div>
+
+                <div class="card-body">
+                    <p>
+                        Are you sure you want to delete the following equipment?
+                    </p>
+
+                    <div class="alert alert-light border">
+                        <strong>{{ asset.asset_tag }}</strong>
+                        <br>
+                        {{ asset.manufacturer }} {{ asset.model }}
+                    </div>
+
+                    <p class="text-danger">
+                        This action cannot be undone.
+                    </p>
+
+                    <div class="d-flex gap-2">
+                        <form method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">
+                                Delete equipment
+                            </button>
+                        </form>
+
+                        <a href="{% url 'assets:asset_detail' pk=asset.pk %}"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
