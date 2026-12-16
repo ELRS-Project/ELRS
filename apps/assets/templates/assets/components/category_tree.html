@@ -1,45 +1,69 @@
+<li class="list-group-item border-0 pe-0 py-2 category-item" data-category-item>
 
-<li class="list-group-item border-0">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
 
-    <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-start flex-grow-1 min-w-0">
 
-        <div>
-            <strong>{{ node.category.name }}</strong>
-
-            {% if node.category.description %}
-                <p class="text-muted small mb-0">
-                    {{ node.category.description }}
-                </p>
+            {% if node.children %}
+                <button
+                    class="btn btn-sm btn-outline-secondary me-2 p-0 category-toggle"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#category-children-{{ node.category.pk }}"
+                    aria-expanded="true"
+                    aria-controls="category-children-{{ node.category.pk }}"
+                    aria-label="Toggle subcategories"
+                    style="width: 24px; min-width: 24px;"
+                >
+                    <span aria-hidden="true">▾</span>
+                </button>
+            {% else %}
+                <span class="me-2" style="width: 24px; min-width: 24px;"></span>
             {% endif %}
+
+            <div class="flex-grow-1 min-w-0">
+                <strong class="text-break" data-category-name>
+                    {{ node.category.name }}
+                </strong>
+
+                {% if node.category.description %}
+                    <p class="text-muted small mb-0 text-break">
+                        {{ node.category.description }}
+                    </p>
+                {% endif %}
+            </div>
+
         </div>
 
         {% if user.is_it_manager %}
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+
                 <a href="{% url 'assets:category_edit' pk=node.category.pk %}"
                    class="btn btn-sm btn-outline-primary">
                     Edit
                 </a>
 
-                <a
-                    href="{% url 'assets:category_create' %}?parent={{ node.category.pk }}"
-                    class="btn btn-sm btn-outline-secondary"
-                >
+                <a href="{% url 'assets:category_create' %}?parent={{ node.category.pk }}"
+                   class="btn btn-sm btn-outline-secondary">
                     Add subcategory
                 </a>
 
-                <a
-                    href="{% url 'assets:category_delete' pk=node.category.pk %}"
-                    class="btn btn-sm btn-outline-danger"
-                >
+                <a href="{% url 'assets:category_delete' pk=node.category.pk %}"
+                   class="btn btn-sm btn-outline-danger">
                     Delete
                 </a>
+
             </div>
         {% endif %}
 
     </div>
 
     {% if node.children %}
-        <ul class="list-group list-group-flush ms-4 mt-2">
+        <ul
+            class="list-group list-group-flush ms-3 mt-2 collapse show"
+            id="category-children-{{ node.category.pk }}"
+            data-category-children
+        >
             {% for child in node.children %}
                 {% include "assets/components/category_tree.html" with node=child %}
             {% endfor %}

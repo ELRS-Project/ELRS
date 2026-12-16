@@ -1,4 +1,4 @@
-
+from django.db.models import Q
 from django import forms
 
 from .models import Asset, AssetCategory
@@ -15,7 +15,18 @@ class AssetCategoryForm(forms.ModelForm):
             "description",
         ]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 3}),
+            "name": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Enter category name",
+            }),
+            "parent": forms.Select(attrs={
+                "class": "form-select",
+            }),
+            "description": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 3,
+                "placeholder": "Enter category description",
+            }),
         }
 
     def __init__(self, *args, **kwargs):
@@ -67,9 +78,47 @@ class AssetForm(forms.ModelForm):
             "description",
         ]
         widgets = {
-            "purchase_date": forms.DateInput(attrs={"type": "date"}),
-            "warranty_end_date": forms.DateInput(attrs={"type": "date"}),
-            "description": forms.Textarea(attrs={"rows": 3}),
+            "asset_tag": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Enter asset tag",
+            }),
+            "category": forms.Select(attrs={
+                "class": "form-select",
+            }),
+            "manufacturer": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Enter manufacturer",
+            }),
+            "model": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Enter model",
+            }),
+            "serial_number": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Enter serial number",
+            }),
+            "purchase_date": forms.DateInput(attrs={
+                "class": "form-control",
+                "type": "date",
+            }),
+            "purchase_price": forms.NumberInput(attrs={
+                "class": "form-control",
+                "placeholder": "Enter purchase price",
+                "step": "0.01",
+                "min": "0",
+            }),
+            "warranty_end_date": forms.DateInput(attrs={
+                "class": "form-control",
+                "type": "date",
+            }),
+            "status": forms.Select(attrs={
+                "class": "form-select",
+            }),
+            "description": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 3,
+                "placeholder": "Enter asset description",
+            }),
         }
 
     def __init__(self, *args, **kwargs):
@@ -77,12 +126,17 @@ class AssetForm(forms.ModelForm):
 
         super().__init__(*args, **kwargs)
 
-        self.fields["category"].queryset = (
-            AssetCategory.objects
-            .filter(children__isnull=True)
-            .distinct()
-            .order_by("name")
+        categories = AssetCategory.objects.filter(
+            children__isnull=True
         )
+
+        if self.instance and self.instance.pk:
+            categories = AssetCategory.objects.filter(
+                Q(children__isnull=True) |
+                Q(pk=self.instance.category_id)
+            )
+
+        self.fields["category"].queryset = categories.distinct().order_by("name")
 
     def clean_purchase_price(self):
         """Validate the purchase price."""
