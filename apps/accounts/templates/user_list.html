@@ -8,6 +8,73 @@
     <a href="{% url 'accounts:user_create' %}" class="btn btn-primary">+ Add User</a>
 </div>
 
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get">
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-4">
+                    <label for="search" class="form-label">Search users</label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="search"
+                        name="search"
+                        value="{{ search_query }}"
+                        placeholder="Search by username, name or email"
+                    >
+                </div>
+
+                <div class="col-md-2">
+                    <label for="role" class="form-label">Role</label>
+                    <select id="role" name="role" class="form-select">
+                        <option value="">All roles</option>
+                        {% for value, label in role_choices %}
+                            <option
+                                value="{{ value }}"
+                                {% if selected_role == value %}selected{% endif %}
+                            >
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label for="status" class="form-label">Status</label>
+                    <select id="status" name="status" class="form-select">
+                        <option value="">All users</option>
+                        <option value="active" {% if selected_status == "active" %}selected{% endif %}>Active</option>
+                        <option value="inactive" {% if selected_status == "inactive" %}selected{% endif %}>Inactive</option>
+                        <option value="temp_password" {% if selected_status == "temp_password" %}selected{% endif %}>Temp Password</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label for="sort" class="form-label">Sort / Group by</label>
+                    <select id="sort" name="sort" class="form-select">
+                        <option value="username" {% if selected_sort == "username" %}selected{% endif %}>Username (A–Z)</option>
+                        <option value="username_desc" {% if selected_sort == "username_desc" %}selected{% endif %}>Username (Z–A)</option>
+                        <option value="role" {% if selected_sort == "role" %}selected{% endif %}>Role (hierarchy)</option>
+                        <option value="status" {% if selected_sort == "status" %}selected{% endif %}>Status (Active first)</option>
+                        <option value="newest" {% if selected_sort == "newest" %}selected{% endif %}>Newest first</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        Filter
+                    </button>
+                    <a href="{% url 'accounts:user_list' %}" class="btn btn-outline-secondary">
+                        Reset
+                    </a>
+                </div>
+
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="card shadow-sm">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -92,6 +159,12 @@
                                 {% endif %}
                             </form>
                         {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        No users match the selected filters.
                     </td>
                 </tr>
                 {% endfor %}

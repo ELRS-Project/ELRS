@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, TemplateView, ListView, UpdateView
+from django.db.models import Case, IntegerField, Q, Value, When
 
 from .forms import (
     AdminUserCreationForm,
@@ -80,12 +81,65 @@ class CustomPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
 
 
 class UserListView(AdminRequiredMixin, ListView):
-    """Display a list of all system users for Administrators."""
+    """Display a filterable and sortable list of system users with superusers pinned at the top."""
     model = User
     template_name = 'user_list.html'
     context_object_name = 'users'
-    ordering = ['username']
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        search_query = self.request.GET.get('q', '').strip()
+        role_filter = self.request.GET.get('role', '').strip()
+        status_filter = self.request.GET.get('status', '').strip()
+        sort_by = self.request.GET.get('sort', 'username').strip()
+
+        if search_query:
+            queryset = queryset.filter(
+                Q(username__icontains=search_query)
+                | Q(first_name__icontains=search_query)
+                | Q(last_name__icontains=search_query)
+                | Q(email__icontains=search_query)
+            )
+
+        if role_filter in dict(User.Role.choices):
+            queryset = queryset.filter(role=role_filter)
+
+        if status_filter == 'active':
+            queryset = queryset.filter(is_active=True)
+        elif status_filter == 'inactive':
+            queryset = queryset.filter(is_active=False)
+        elif status_filter == 'temp_password':
+            queryset = queryset.filter(must_change_password=True)
+
+        role_order = Case(
+            When(role=User.Role.SUPERUSER, then=Value(0)),
+            When(role=User.Role.ADMIN, then=Value(1)),
+            When(role=User.Role.IT_MANAGER, then=Value(2)),
+            When(role=User.Role.EMPLOYEE, then=Value(3)),
+            default=Value(4),
+            output_field=IntegerField(),
+        )
+
+        sort_mapping = {
+            'username': ('-is_superuser', 'username'),
+            'username_desc': ('-is_superuser', '-username'),
+            'role': ('-is_superuser', role_order, 'username'),
+            'status': ('-is_superuser', '-is_active', '-must_change_password', 'username'),
+            'newest': ('-is_superuser', '-date_joined'),
+        }
+
+        order_fields = sort_mapping.get(sort_by, ('-is_superuser', 'username'))
+        return queryset.order_by(*order_fields)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['role_choices'] = User.Role.choices
+        context['search_query'] = self.request.GET.get('search', '').strip()
+        context['selected_role'] = self.request.GET.get('role', '').strip()
+        context['selected_status'] = self.request.GET.get('status', '').strip()
+        context['selected_sort'] = self.request.GET.get('sort', 'username').strip()
+        return context
 
 class UserCreateView(AdminRequiredMixin, CreateView):
     """Allow Administrators to create new user accounts with a random temporary password."""
