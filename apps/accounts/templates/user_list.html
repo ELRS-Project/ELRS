@@ -28,7 +28,13 @@
                         {{ u.username }}
                         {% if u.is_superuser %}<span class="badge bg-danger ms-1">Superuser</span>{% endif %}
                     </td>
-                    <td>{{ u.get_full_name|default:"-" }}</td>
+                    <td>
+                        {% if u.is_superuser %}
+                            <span class="text-muted fst-italic">System Account</span>
+                        {% else %}
+                            {{ u.get_full_name|default:"-" }}
+                        {% endif %}
+                    </td>
                     <td>{{ u.email|default:"-" }}</td>
                     <td><span class="badge bg-info text-dark">{{ u.get_role_display }}</span></td>
                     <td>
@@ -47,10 +53,18 @@
                         {% endif %}
                     </td>
                     <td class="text-end">
+                        {% if not u.is_superuser %}
+                            {% if request.user.is_superuser or u == request.user or u.role != 'ADMIN' %}
+                                <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline-secondary">
+                                    Edit
+                                </a>
+                            {% endif %}
+                        {% endif %}
+
                         {% if u == request.user %}
-                            <span class="text-muted small">Current user</span>
-                        {% elif u.is_superuser and not request.user.is_superuser %}
-                            <span class="text-muted small">Superuser account</span>
+                            <span class="text-muted small ms-1">Current user</span>
+                        {% elif u.is_superuser %}
+                            <span class="text-muted small">System account</span>
                         {% else %}
                             <a href="{% url 'accounts:user_role_update' u.pk %}" class="btn btn-sm btn-outline-primary">
                                 Change Role

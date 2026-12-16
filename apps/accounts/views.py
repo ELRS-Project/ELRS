@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView, PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
+from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views import View
@@ -14,6 +15,7 @@ from .forms import (
     AdminUserCreationForm,
     CustomPasswordChangeForm,
     CustomSetPasswordForm,
+    UserProfileUpdateForm,
     UserRoleUpdateForm,
 )
 from .models import User
@@ -80,7 +82,7 @@ class CustomPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
 class UserListView(AdminRequiredMixin, ListView):
     """Display a list of all system users for Administrators."""
     model = User
-    template_name = 'accounts/user_list.html'
+    template_name = 'user_list.html'
     context_object_name = 'users'
     ordering = ['username']
 
@@ -89,7 +91,7 @@ class UserCreateView(AdminRequiredMixin, CreateView):
     """Allow Administrators to create new user accounts with a random temporary password."""
     model = User
     form_class = AdminUserCreationForm
-    template_name = 'accounts/user_form.html'
+    template_name = 'user_form.html'
     success_url = reverse_lazy('accounts:user_list')
 
     def form_valid(self, form):
@@ -105,7 +107,6 @@ class UserCreateView(AdminRequiredMixin, CreateView):
             f"User '{user.username}' created. Temporary password: {temp_password}"
         )
         return super().form_valid(form)
-
 
 class UserShowTempPasswordView(AdminRequiredMixin, View):
     """Re-display the active temporary password for a user who has not yet changed it."""
@@ -154,7 +155,7 @@ class UserRoleUpdateView(AdminRequiredMixin, SuccessMessageMixin, UpdateView):
     """Allow Administrators to update another user's role."""
     model = User
     form_class = UserRoleUpdateForm
-    template_name = 'accounts/user_role_form.html'
+    template_name = 'user_role_form.html'
     context_object_name = 'target_user'
     success_url = reverse_lazy('accounts:user_list')
     success_message = "User role has been updated successfully."
@@ -196,3 +197,22 @@ class UserToggleActiveView(AdminRequiredMixin, View):
         status_label = "activated" if target_user.is_active else "deactivated"
         messages.success(request, f"User '{target_user.username}' has been {status_label}.")
         return redirect('accounts:user_list')
+
+class UserUpdateView(AdminRequiredMixin, SuccessMessageMixin, UpdateView):
+    """
+    Allow Superusers to edit any user's personal details, and Administrators
+    to edit their own profile as well as IT Manager and Employee accounts.
+    """
+    model = User
+    form_class = UserProfileUpdateForm
+    template_name = 'user_edit_form.html'
+    context_object_name = 'target_user'
+    success_url = reverse_lazy('accounts:user_list')
+    success_message = "User details have been updated successfully."
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            target_user = self.get_object()
+            if not request.user.can_edit_user(target_user):
+                raise PermissionDenied("You do not have permission to edit this user's personal details.")
+        return super().dispatch(request, *args, **kwargs)   
