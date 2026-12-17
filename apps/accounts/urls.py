@@ -10,6 +10,7 @@ from .views import (
     UserResetPasswordView,
     UserRoleUpdateView,
     UserToggleActiveView,
+    UserUpdateView,
 )
 
 app_name = "accounts"
@@ -25,4 +26,5 @@ urlpatterns = [
     path('users/<int:pk>/reset-password/', UserResetPasswordView.as_view(), name='user_reset_password'),
     path('users/<int:pk>/role/', UserRoleUpdateView.as_view(), name='user_role_update'),
     path('users/<int:pk>/toggle-active/', UserToggleActiveView.as_view(), name='user_toggle_active'),
+    path('users/<int:pk>/edit/', UserUpdateView.as_view(), name='user_edit'),
 ]

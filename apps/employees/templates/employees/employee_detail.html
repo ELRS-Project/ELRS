@@ -97,15 +97,38 @@
     <!-- Account information -->
     <div class="col-12">
         <div class="card shadow-sm">
-            <div class="card-header bg-white py-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
                 <h5 class="mb-0">Account information</h5>
+                {% if request.user.is_admin and not employee.user %}
+                    <a
+                        href="{% url 'employees:employee_grant_access' pk=employee.pk %}"
+                        class="btn btn-sm btn-primary"
+                    >
+                        + Grant System Access
+                    </a>
+                {% endif %}
             </div>
 
             <div class="card-body">
                 {% if employee.user %}
-                    <p class="mb-0">
-                        <strong>Linked account:</strong> {{ employee.user }}
-                    </p>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3 text-muted">Username</dt>
+                        <dd class="col-sm-9 fw-semibold">{{ employee.user.username }}</dd>
+
+                        <dt class="col-sm-3 text-muted">Role</dt>
+                        <dd class="col-sm-9">
+                            <span class="badge bg-info text-dark">{{ employee.user.get_role_display }}</span>
+                        </dd>
+
+                        <dt class="col-sm-3 text-muted">Account status</dt>
+                        <dd class="col-sm-9">
+                            {% if employee.user.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-danger">Inactive</span>
+                            {% endif %}
+                        </dd>
+                    </dl>
                 {% else %}
                     <p class="text-muted mb-0">
                         No user account is linked to this employee.
@@ -114,8 +137,6 @@
             </div>
         </div>
     </div>
-
-</div>
 
 <!-- Navigation -->
 <div class="mt-4">

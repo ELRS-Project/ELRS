@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}User Management - ELRS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>User Management</h2>
+    <a href="{% url 'accounts:user_create' %}" class="btn btn-primary">+ Add User</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get">
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-4">
+                    <label for="search" class="form-label">Search users</label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="search"
+                        name="search"
+                        value="{{ search_query }}"
+                        placeholder="Search by username, name or email"
+                    >
+                </div>
+
+                <div class="col-md-2">
+                    <label for="role" class="form-label">Role</label>
+                    <select id="role" name="role" class="form-select">
+                        <option value="">All roles</option>
+                        {% for value, label in role_choices %}
+                            <option
+                                value="{{ value }}"
+                                {% if selected_role == value %}selected{% endif %}
+                            >
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label for="status" class="form-label">Status</label>
+                    <select id="status" name="status" class="form-select">
+                        <option value="">All users</option>
+                        <option value="active" {% if selected_status == "active" %}selected{% endif %}>Active</option>
+                        <option value="inactive" {% if selected_status == "inactive" %}selected{% endif %}>Inactive</option>
+                        <option value="temp_password" {% if selected_status == "temp_password" %}selected{% endif %}>Temp Password</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label for="sort" class="form-label">Sort / Group by</label>
+                    <select id="sort" name="sort" class="form-select">
+                        <option value="username" {% if selected_sort == "username" %}selected{% endif %}>Username (A–Z)</option>
+                        <option value="username_desc" {% if selected_sort == "username_desc" %}selected{% endif %}>Username (Z–A)</option>
+                        <option value="role" {% if selected_sort == "role" %}selected{% endif %}>Role (hierarchy)</option>
+                        <option value="status" {% if selected_sort == "status" %}selected{% endif %}>Status (Active first)</option>
+                        <option value="newest" {% if selected_sort == "newest" %}selected{% endif %}>Newest first</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        Filter
+                    </button>
+                    <a href="{% url 'accounts:user_list' %}" class="btn btn-outline-secondary">
+                        Reset
+                    </a>
+                </div>
+
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td class="fw-semibold">
+                        {{ u.username }}
+                        {% if u.is_superuser %}<span class="badge bg-danger ms-1">Superuser</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if u.is_superuser %}
+                            <span class="text-muted fst-italic">System Account</span>
+                        {% else %}
+                            {{ u.get_full_name|default:"-" }}
+                        {% endif %}
+                    </td>
+                    <td>{{ u.email|default:"-" }}</td>
+                    <td><span class="badge bg-info text-dark">{{ u.get_role_display }}</span></td>
+                    <td>
+                        {% if u.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-danger">Inactive</span>
+                        {% endif %}
+
+                        {% if u.must_change_password %}
+                            <a href="{% url 'accounts:user_temp_password' u.pk %}"
+                               class="badge bg-warning text-dark text-decoration-none ms-1"
+                               title="Click to reveal temporary password">
+                                Temp Password
+                            </a>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if not u.is_superuser %}
+                            {% if request.user.is_superuser or u == request.user or u.role != 'ADMIN' %}
+                                <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-sm btn-outline-secondary">
+                                    Edit
+                                </a>
+                            {% endif %}
+                        {% endif %}
+
+                        {% if u == request.user %}
+                            <span class="text-muted small ms-1">Current user</span>
+                        {% elif u.is_superuser %}
+                            <span class="text-muted small">System account</span>
+                        {% else %}
+                            <a href="{% url 'accounts:user_role_update' u.pk %}" class="btn btn-sm btn-outline-primary">
+                                Change Role
+                            </a>
+
+                            <form method="post" action="{% url 'accounts:user_reset_password' u.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="btn btn-sm btn-outline-warning text-dark"
+                                        onclick="return confirm('Generate a new temporary password for {{ u.username }}?');">
+                                    Reset Password
+                                </button>
+                            </form>
+
+                            <form method="post" action="{% url 'accounts:user_toggle_active' u.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                {% if u.is_active %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" style="min-width: 96px;">
+                                        Deactivate
+                                    </button>
+                                {% else %}
+                                    <button type="submit" class="btn btn-sm btn-outline-success" style="min-width: 96px;">
+                                        Activate
+                                    </button>
+                                {% endif %}
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        No users match the selected filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

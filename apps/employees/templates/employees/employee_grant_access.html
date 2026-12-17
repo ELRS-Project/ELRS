@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Grant System Access - ELRS{% endblock %}
+
+{% block content %}
+<div class="py-4" style="max-width: 600px;">
+
+    <div class="mb-4">
+        <h2 class="mb-1">Grant System Access</h2>
+        <p class="text-muted mb-0">
+            Create a login account for <strong>{{ employee.first_name }} {{ employee.last_name }}</strong>
+            {% if employee.email %}({{ employee.email }}){% endif %}.
+        </p>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">Account details</h5>
+        </div>
+
+        <div class="card-body p-4">
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="{{ form.existing_user.id_for_label }}" class="form-label">
+                        {{ form.existing_user.label }}
+                    </label>
+                    {{ form.existing_user }}
+                    {% if form.existing_user.help_text %}
+                        <div class="form-text">{{ form.existing_user.help_text }}</div>
+                    {% endif %}
+                    {% for error in form.existing_user.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-4" id="new-account-role-wrapper">
+                    <label for="{{ form.role.id_for_label }}" class="form-label">
+                        {{ form.role.label }} <span class="text-danger">*</span>
+                    </label>
+                    {{ form.role }}
+                    {% for error in form.role.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a
+                        href="{% url 'employees:employee_detail' pk=employee.pk %}"
+                        class="btn btn-outline-secondary"
+                    >
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary" id="submit-btn">
+                        Create Account
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+<script>
+    const existingUserSelect = document.getElementById("id_existing_user");
+    const roleWrapper = document.getElementById("new-account-role-wrapper");
+    const submitBtn = document.getElementById("submit-btn");
+
+    function toggleMode() {
+        const linkingExisting = Boolean(existingUserSelect.value);
+        roleWrapper.style.display = linkingExisting ? "none" : "block";
+        submitBtn.textContent = linkingExisting ? "Link Account" : "Create Account";
+    }
+
+    existingUserSelect.addEventListener("change", toggleMode);
+    toggleMode();
+</script>
+{% endblock %}

@@ -1,15 +1,41 @@
+import re
+import secrets
+import string
+import unicodedata
+
+from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from core.decorators import admin_required
+from django.db import transaction
 from django.db.models import Q
-from django.shortcuts import render
-from django.shortcuts import redirect
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import EmployeeForm
+from .forms import EmployeeCreateForm, EmployeeForm, EmployeeGrantAccessForm
 from .models import Employee
 
-from django.contrib.auth.decorators import login_required
-from core.decorators import admin_required
+User = get_user_model()
+
+
+def _generate_temp_password(length=12):
+    alphabet = string.ascii_letters + string.digits + "!@#$%"
+    return "".join(secrets.choice(alphabet) for _ in range(length))
+
+
+def _generate_username(employee):
+    """Generate a unique, normalized username like 'jkowalski_42'."""
+    def clean(text):
+        text = text.replace("ł", "l").replace("Ł", "L")
+        text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+        return re.sub(r"[^a-z0-9]", "", text.lower())
+
+    first = clean(employee.first_name)
+    last = clean(employee.last_name)
+
+    prefix = f"{first[0]}{last}" if first and last else (last or first or "user")
+    return f"{prefix}_{employee.pk}"
+
 
 @login_required
 def employee_list(request):
@@ -93,19 +119,43 @@ def employee_list(request):
 
 @admin_required
 def employee_create(request):
-    """Handle the creation of a new employee."""
+    """Handle the creation of a new employee and optionally a linked user account."""
 
     if request.method == "POST":
-        form = EmployeeForm(request.POST)
+        form = EmployeeCreateForm(request.POST)
 
         if form.is_valid():
-            employee = form.save()
-            return redirect(
-                "employees:employee_detail",
-                pk=employee.pk
-            )
+            with transaction.atomic():
+                employee = form.save()  
+
+                if form.cleaned_data.get("create_account"):
+                    temp_password = _generate_temp_password()
+                    username = _generate_username(employee)
+
+                    user = User.objects.create_user(
+                        username=username,
+                        email=employee.email or "",
+                        first_name=employee.first_name,
+                        last_name=employee.last_name,
+                        role=form.cleaned_data["role"],
+                        password=temp_password,
+                        must_change_password=True,
+                        temporary_password=temp_password,
+                        is_active=employee.is_active,
+                    )
+                    employee.user = user
+                    employee.save(update_fields=["user"])
+
+                    messages.success(
+                        request,
+                        f"Employee {employee} and user account '{user.username}' created.",
+                    )
+                    return redirect("accounts:user_temp_password", pk=user.pk)
+
+                messages.success(request, f"Employee {employee} created successfully.")
+                return redirect("employees:employee_detail", pk=employee.pk)
     else:
-        form = EmployeeForm()
+        form = EmployeeCreateForm()
 
     return render(
         request,
@@ -113,7 +163,7 @@ def employee_create(request):
         {
             "form": form,
             "page_title": "Add employee",
-        }
+        },
     )
 
 @login_required
@@ -127,12 +177,12 @@ def employee_detail(request, pk):
         "employees/employee_detail.html",
         {
             "employee": employee,
-        }
+        },
     )
 
 @admin_required
 def employee_edit(request, pk):
-    """Handle updating an existing employee."""
+    """Handle updating an existing employee and sync linked user account."""
 
     employee = get_object_or_404(Employee, pk=pk)
 
@@ -140,11 +190,19 @@ def employee_edit(request, pk):
         form = EmployeeForm(request.POST, instance=employee)
 
         if form.is_valid():
-            form.save()
-            return redirect(
-                "employees:employee_detail",
-                pk=employee.pk
-            )
+            with transaction.atomic():
+                employee = form.save()
+
+                if employee.user and not employee.user.is_superuser:
+                    employee.user.first_name = employee.first_name
+                    employee.user.last_name = employee.last_name
+                    employee.user.email = employee.email or ""
+                    employee.user.is_active = employee.is_active
+                    employee.user.save(
+                        update_fields=["first_name", "last_name", "email", "is_active"]
+                    )
+            messages.success(request, f"Employee {employee} updated successfully.")
+            return redirect("employees:employee_detail", pk=employee.pk)
     else:
         form = EmployeeForm(instance=employee)
 
@@ -155,7 +213,76 @@ def employee_edit(request, pk):
             "form": form,
             "page_title": "Edit employee",
             "employee": employee,
-        }
+        },
+    )
+
+
+def employee_grant_access(request, pk):
+    """Link an existing unassigned user account or create a new one for an employee."""
+
+    employee = get_object_or_404(Employee, pk=pk)
+
+    if employee.user is not None:
+        messages.warning(request, "This employee already has a linked user account.")
+        return redirect("employees:employee_detail", pk=employee.pk)
+
+    if request.method == "POST":
+        form = EmployeeGrantAccessForm(request.POST)
+
+        if form.is_valid():
+            with transaction.atomic():
+                existing_user = form.cleaned_data.get("existing_user")
+
+                if existing_user:
+                    existing_user.first_name = employee.first_name
+                    existing_user.last_name = employee.last_name
+                    existing_user.email = employee.email or ""
+                    existing_user.is_active = employee.is_active
+                    existing_user.save(
+                        update_fields=["first_name", "last_name", "email", "is_active"]
+                    )
+
+                    employee.user = existing_user
+                    employee.save(update_fields=["user"])
+
+                    messages.success(
+                        request,
+                        f"Existing account '{existing_user.username}' linked to {employee}.",
+                    )
+                    return redirect("employees:employee_detail", pk=employee.pk)
+
+                temp_password = _generate_temp_password()
+                username = _generate_username(employee)
+
+                user = User.objects.create_user(
+                    username=username,
+                    email=employee.email or "",
+                    first_name=employee.first_name,
+                    last_name=employee.last_name,
+                    role=form.cleaned_data["role"],
+                    password=temp_password,
+                    must_change_password=True,
+                    temporary_password=temp_password,
+                    is_active=employee.is_active,
+                )
+                employee.user = user
+                employee.save(update_fields=["user"])
+
+            messages.success(
+                request,
+                f"System account '{user.username}' granted to {employee}.",
+            )
+            return redirect("accounts:user_temp_password", pk=user.pk)
+    else:
+        form = EmployeeGrantAccessForm()
+
+    return render(
+        request,
+        "employees/employee_grant_access.html",
+        {
+            "form": form,
+            "employee": employee,
+        },
     )
 
 @admin_required
@@ -173,5 +300,5 @@ def employee_delete(request, pk):
         "employees/employee_confirm_delete.html",
         {
             "employee": employee,
-        }
+        },
     )
