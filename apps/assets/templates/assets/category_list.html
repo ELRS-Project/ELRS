@@ -23,6 +23,15 @@
         {% endif %}
     </div>
 
+    <div class="mb-3">
+        <input
+            type="text"
+            id="categorySearch"
+            class="form-control"
+            placeholder="Search categories..."
+        >
+    </div>
+
     <div class="card shadow-sm">
         <div class="card-header bg-white py-3">
             <h5 class="mb-0">Category structure</h5>
@@ -30,7 +39,7 @@
 
         <div class="card-body">
             {% if category_tree %}
-                <ul class="list-group list-group-flush">
+                <ul class="list-group list-group-flush" id="categoryTree">
                     {% for node in category_tree %}
                         {% include "assets/components/category_tree.html" with node=node %}
                     {% endfor %}
@@ -43,6 +52,102 @@
         </div>
     </div>
 
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const searchInput = document.getElementById("categorySearch");
+        const categoryItems = document.querySelectorAll(
+            "[data-category-item]"
+        );
+
+        searchInput.addEventListener("input", function () {
+            const query = this.value.trim().toLowerCase();
+
+            categoryItems.forEach(function (item) {
+                item.style.display = "";
+            });
+
+            if (!query) {
+                categoryItems.forEach(function (item) {
+                    const childList = item.querySelector(
+                        ":scope > ul.collapse"
+                    );
+
+                    if (childList) {
+                        childList.classList.add("show");
+                    }
+
+                    const toggleButton = item.querySelector(
+                        ":scope > div button[data-bs-toggle='collapse']"
+                    );
+
+                    if (toggleButton) {
+                        toggleButton.setAttribute("aria-expanded", "true");
+                        toggleButton.querySelector("span").textContent = "▾";
+                    }
+                });
+
+                return;
+            }
+
+            categoryItems.forEach(function (item) {
+                const nameElement = item.querySelector(
+                    ":scope > div [data-category-name]"
+                );
+
+                const categoryName = nameElement
+                    ? nameElement.textContent.trim().toLowerCase()
+                    : "";
+
+                if (!categoryName.includes(query)) {
+                    item.style.display = "none";
+                    return;
+                }
+
+                let parentList = item.parentElement;
+
+                while (parentList) {
+                    if (parentList.matches("ul[data-category-children]")) {
+                        parentList.classList.add("show");
+
+                        const parentItem = parentList.closest(
+                            "[data-category-item]"
+                        );
+
+                        if (parentItem) {
+                            parentItem.style.display = "";
+
+                            const parentButton = parentItem.querySelector(
+                                ":scope > div button[data-bs-toggle='collapse']"
+                            );
+
+                            if (parentButton) {
+                                parentButton.setAttribute("aria-expanded", "true");
+                                parentButton.querySelector("span").textContent = "▾";
+                            }
+                        }
+                    }
+
+                    parentList = parentList.parentElement;
+                }
+            });
+        });
+    });
+    </script>
+
 </div>
+
+<style>
+    .category-item {
+        position: relative;
+    }
+
+    .category-item:not(:last-child)::after {
+        content: "";
+        display: block;
+        height: 1px;
+        background-color: #e9ecef;
+        margin-top: 0.75rem;
+    }
+</style>
 
 {% endblock %}

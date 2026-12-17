@@ -152,9 +152,20 @@ class Asset(models.Model):
         super().clean()
 
         if self.category_id and self.category.children.exists():
-            raise ValidationError({
-                "category": "Assets can only be assigned to leaf categories."
-            })
+            original_category_id = None
+
+            if self.pk:
+                original_category_id = (
+                    Asset.objects
+                    .filter(pk=self.pk)
+                    .values_list("category_id", flat=True)
+                    .first()
+                )
+
+            if self.category_id != original_category_id:
+                raise ValidationError({
+                    "category": "Assets can only be assigned to leaf categories."
+                })
 
         if (
                 self.purchase_date

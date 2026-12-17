@@ -9,7 +9,7 @@ from .forms import AssetCategoryForm, AssetForm
 
 from .models import AssetCategory, Asset
 
-from .decorators import it_management_required
+from core.decorators import it_management_required
 
 @login_required
 def category_list(request):
@@ -131,6 +131,21 @@ def category_delete(request, pk):
         {"category": category}
     )
 
+def get_category_descendant_ids(category):
+    """Return the IDs of a category and all its descendants."""
+
+    category_ids = [category.pk]
+
+    children = AssetCategory.objects.filter(
+        parent_id=category.pk
+    ).values_list("pk", flat=True)
+
+    for child_id in children:
+        child = AssetCategory.objects.get(pk=child_id)
+        category_ids.extend(get_category_descendant_ids(child))
+
+    return category_ids
+
 @login_required
 def asset_list(request):
     """Display and filter the list of assets."""
@@ -149,18 +164,55 @@ def asset_list(request):
         )
 
     if category_id:
-        assets = assets.filter(category_id=category_id)
+        selected_category_obj = AssetCategory.objects.filter(
+            pk=category_id
+        ).first()
+
+        if selected_category_obj:
+            category_ids = get_category_descendant_ids(
+                selected_category_obj
+            )
+            assets = assets.filter(category_id__in=category_ids)
+        else:
+            assets = assets.none()
 
     if status:
         assets = assets.filter(status=status)
+
+    sort_options = {
+        "asset_tag": "asset_tag",
+        "manufacturer": "manufacturer",
+        "model": "model",
+        "category": "category__name",
+        "status": "status",
+        "serial_number": "serial_number",
+        "purchase_date": "purchase_date",
+    }
+
+    sort_active = "sort" in request.GET
+    sort_parameter = request.GET.get("sort", "asset_tag")
+
+    sort_descending = sort_parameter.startswith("-")
+    sort_field = sort_parameter.lstrip("-")
+
+    if sort_field not in sort_options:
+        sort_field = "asset_tag"
+        sort_descending = False
+
+    order_by_field = sort_options[sort_field]
+
+    if sort_descending:
+        order_by_field = f"-{order_by_field}"
+
+    assets = assets.order_by(order_by_field)
 
     paginator = Paginator(assets, 20)
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
 
-    categories = AssetCategory.objects.filter(
-        children__isnull=True
-    ).order_by("name").distinct()
+    categories = AssetCategory.objects.all().order_by(
+        "name"
+    )
 
     return render(
         request,
@@ -172,6 +224,9 @@ def asset_list(request):
             "selected_category": category_id,
             "selected_status": status,
             "status_choices": Asset.Status.choices,
+            "current_sort": sort_field,
+            "sort_descending": sort_descending,
+            "sort_active": sort_active,
         },
     )
 

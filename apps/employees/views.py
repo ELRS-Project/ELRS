@@ -1,3 +1,4 @@
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import render
@@ -7,7 +8,10 @@ from django.shortcuts import get_object_or_404
 from .forms import EmployeeForm
 from .models import Employee
 
+from django.contrib.auth.decorators import login_required
+from core.decorators import admin_required
 
+@login_required
 def employee_list(request):
     """Display a searchable, filterable and paginated employee list."""
 
@@ -16,6 +20,37 @@ def employee_list(request):
     search_query = request.GET.get("search", "").strip()
     department = request.GET.get("department", "").strip()
     status = request.GET.get("status", "").strip()
+
+    sort_active = "sort" in request.GET
+
+    sort_options = {
+        "name": ("last_name", "first_name"),
+        "email": "email",
+        "position": "position",
+        "department": "department",
+        "status": "is_active",
+    }
+
+    sort_parameter = request.GET.get("sort", "name")
+
+    sort_descending = sort_parameter.startswith("-")
+    sort_field = sort_parameter.lstrip("-")
+
+    if sort_field not in sort_options:
+        sort_field = "name"
+        sort_descending = False
+
+    order_by_fields = sort_options[sort_field]
+
+    if isinstance(order_by_fields, str):
+        order_by_fields = (order_by_fields,)
+
+    if sort_descending:
+        order_by_fields = tuple(
+            f"-{field}" for field in order_by_fields
+        )
+
+    employees = employees.order_by(*order_by_fields)
 
     if search_query:
         employees = employees.filter(
@@ -49,10 +84,14 @@ def employee_list(request):
         "search_query": search_query,
         "selected_department": department,
         "selected_status": status,
+        "current_sort": sort_field,
+        "sort_descending": sort_descending,
+        "sort_active": sort_active,
     }
 
     return render(request, "employees/employee_list.html", context)
 
+@admin_required
 def employee_create(request):
     """Handle the creation of a new employee."""
 
@@ -77,6 +116,7 @@ def employee_create(request):
         }
     )
 
+@login_required
 def employee_detail(request, pk):
     """Display the details of a selected employee."""
 
@@ -90,6 +130,7 @@ def employee_detail(request, pk):
         }
     )
 
+@admin_required
 def employee_edit(request, pk):
     """Handle updating an existing employee."""
 
@@ -117,6 +158,7 @@ def employee_edit(request, pk):
         }
     )
 
+@admin_required
 def employee_delete(request, pk):
     """Handle the deletion of an employee."""
 
