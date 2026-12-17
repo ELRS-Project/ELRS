@@ -38,7 +38,7 @@ def generate_temporary_password(length: int = 12) -> str:
 
 class CustomLoginView(LoginView):
     """Handle user authentication using a custom Bootstrap template."""
-    template_name = 'accounts/login.html'
+    template_name = 'authentication/login.html'
     redirect_authenticated_user = True
 
 
@@ -57,7 +57,7 @@ class CustomPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
     Allow authenticated users to change their password.
     Skips old_password verification when must_change_password is active.
     """
-    template_name = 'accounts/password_change.html'
+    template_name = 'authentication/password_change.html'
     success_url = reverse_lazy('accounts:dashboard')
 
     def get_form_class(self):
@@ -83,7 +83,7 @@ class CustomPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
 class UserListView(AdminRequiredMixin, ListView):
     """Display a filterable and sortable list of system users with superusers pinned at the top."""
     model = User
-    template_name = 'user_list.html'
+    template_name = 'accounts/user_list.html'
     context_object_name = 'users'
 
     def get_queryset(self):
@@ -145,7 +145,7 @@ class UserCreateView(AdminRequiredMixin, CreateView):
     """Allow Administrators to create new user accounts with a random temporary password."""
     model = User
     form_class = AdminUserCreationForm
-    template_name = 'user_form.html'
+    template_name = 'accounts/user_form.html'
     success_url = reverse_lazy('accounts:user_list')
 
     def form_valid(self, form):
@@ -209,7 +209,7 @@ class UserRoleUpdateView(AdminRequiredMixin, SuccessMessageMixin, UpdateView):
     """Allow Administrators to update another user's role."""
     model = User
     form_class = UserRoleUpdateForm
-    template_name = 'user_role_form.html'
+    template_name = 'accounts/user_role_form.html'
     context_object_name = 'target_user'
     success_url = reverse_lazy('accounts:user_list')
     success_message = "User role has been updated successfully."
@@ -259,7 +259,7 @@ class UserUpdateView(AdminRequiredMixin, SuccessMessageMixin, UpdateView):
     """
     model = User
     form_class = UserProfileUpdateForm
-    template_name = 'user_edit_form.html'
+    template_name = 'accounts/user_edit_form.html'
     context_object_name = 'target_user'
     success_url = reverse_lazy('accounts:user_list')
     success_message = "User details have been updated successfully."

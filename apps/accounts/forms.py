@@ -10,15 +10,13 @@ ASSIGNABLE_ROLES = [
     (User.Role.EMPLOYEE, User.Role.EMPLOYEE.label),
 ]
 
+
 class AdminUserCreationForm(forms.ModelForm):
-    """Form allowing Administrators to provision new user accounts without setting a password manually."""
-    email = forms.EmailField(required=True, label="Email address")
-    first_name = forms.CharField(max_length=150, required=True, label="First name")
-    last_name = forms.CharField(max_length=150, required=True, label="Last name")
+    """Form allowing Administrators to provision new user accounts (credentials & role only)."""
 
     class Meta:
         model = User
-        fields = ('username', 'first_name', 'last_name', 'email', 'role')
+        fields = ('username', 'role')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -26,7 +24,14 @@ class AdminUserCreationForm(forms.ModelForm):
             css_class = 'form-select' if field_name == 'role' else 'form-control'
             field.widget.attrs['class'] = css_class
 
+        self.fields['username']
         self.fields['role'].choices = ASSIGNABLE_ROLES
+
+    def clean_username(self):
+        username = self.cleaned_data['username'].strip()
+        if User.objects.filter(username__iexact=username).exists():
+            raise ValidationError("A user with this username already exists.")
+        return username
 
     def clean_role(self):
         role = self.cleaned_data['role']
@@ -34,8 +39,10 @@ class AdminUserCreationForm(forms.ModelForm):
             raise ValidationError("Superuser accounts can only be created via the server console.")
         return role
 
+
 class UserRoleUpdateForm(forms.ModelForm):
     """Form allowing Administrators to update a user's system role safely."""
+
     class Meta:
         model = User
         fields = ('role',)
@@ -69,24 +76,33 @@ class UserRoleUpdateForm(forms.ModelForm):
 
         return new_role
 
+
 class UserProfileUpdateForm(forms.ModelForm):
-    """Form allowing authorized users to edit personal account details."""
-    email = forms.EmailField(required=True, label="Email address")
-    first_name = forms.CharField(max_length=150, required=True, label="First name")
-    last_name = forms.CharField(max_length=150, required=True, label="Last name")
+    """Form allowing authorized users to edit account login details."""
 
     class Meta:
         model = User
-        fields = ('username', 'first_name', 'last_name', 'email')
+        fields = ('username',)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
 
+    def clean_username(self):
+        username = self.cleaned_data['username'].strip()
+        if (
+            User.objects.filter(username__iexact=username)
+            .exclude(pk=self.instance.pk)
+            .exists()
+        ):
+            raise ValidationError("A user with this username already exists.")
+        return username
+
 
 class CustomPasswordChangeForm(PasswordChangeForm):
     """Standard password change form requiring old password, styled with Bootstrap 5."""
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
@@ -95,8 +111,8 @@ class CustomPasswordChangeForm(PasswordChangeForm):
 
 class CustomSetPasswordForm(SetPasswordForm):
     """First-login password setup form without old password requirement, styled with Bootstrap 5."""
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control'
-

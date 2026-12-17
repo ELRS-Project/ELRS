@@ -11,6 +11,13 @@
                 <p class="text-muted small">
                     A secure temporary password will be generated automatically. The user will be required to change it on first login.
                 </p>
+
+                <div class="alert alert-light border small text-muted mb-3">
+                    To add a regular employee with personal details and system access, use
+                    <a href="{% url 'employees:employee_create' %}">Employees &rarr; Add Employee</a>.
+                    This form is for standalone accounts (e.g. external auditors or service accounts).
+                </div>
+
                 <form method="post">
                     {% csrf_token %}
                     {{ form.as_p }}
