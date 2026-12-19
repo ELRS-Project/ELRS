@@ -1,0 +1,18 @@
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get">
+
+            {% if sort_active %}
+                <input
+                    type="hidden"
+                    name="sort"
+                    value="{% if sort_descending %}-{% endif %}{{ current_sort }}"
+                >
+            {% endif %}
+
+            {% include filter_fields_template %}
+
+        </form>
+    </div>
+</div>

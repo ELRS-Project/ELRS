@@ -1,0 +1,109 @@
+
+<div class="card shadow-sm">
+
+    <!-- Table header -->
+    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+
+        <h5 class="mb-0">{{ table_title }}</h5>
+
+        <div class="d-flex align-items-center gap-2">
+
+            {% if reset_sort_url %}
+                <a href="{{ reset_sort_url }}"
+                   class="btn btn-sm btn-outline-secondary">
+                    Reset sorting
+                </a>
+            {% endif %}
+
+            <span class="badge bg-secondary">
+                {{ page_obj.paginator.count }} {{ table_count_label }}
+            </span>
+
+        </div>
+
+    </div>
+
+    <!-- Table content -->
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle mb-0 universal-table">
+
+            <thead class="table-light">
+                <tr>
+
+                    {% for column in table_columns %}
+                        <th
+                            {% if column.width %}
+                                style="width: {{ column.width }};"
+                            {% endif %}
+                            {% if column.center %}
+                                class="text-center"
+                            {% endif %}
+                        >
+
+                            {% if column.sortable %}
+
+                                <a href="{{ column.sort_url }}"
+                                   class="text-decoration-none text-dark">
+
+                                    {{ column.label }}
+
+                                    {% if sort_active and current_sort == column.sort_key %}
+                                        {% if sort_descending %}
+                                            ▼
+                                        {% else %}
+                                            ▲
+                                        {% endif %}
+                                    {% endif %}
+
+                                </a>
+
+                            {% else %}
+
+                                {{ column.label }}
+
+                            {% endif %}
+
+                        </th>
+                    {% endfor %}
+
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% if page_obj %}
+                    {% include table_row_template %}
+                {% else %}
+                    <tr>
+                        <td colspan="{{ table_columns|length }}"
+                            class="text-center text-muted py-4">
+                            {{ table_empty_message }}
+                        </td>
+                    </tr>
+                {% endif %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <!-- Pagination -->
+    {% include "components/tables/table_pagination.html" %}
+
+</div>
+
+<style>
+    .universal-table {
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    .universal-table th,
+    .universal-table td {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+</style>

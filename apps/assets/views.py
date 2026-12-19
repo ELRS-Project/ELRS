@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.contrib import messages
 from django.db.models import ProtectedError
 from django.contrib.auth.decorators import login_required
+from django.urls import reverse
 
 from .forms import AssetCategoryForm, AssetForm
 
@@ -149,12 +150,15 @@ def get_category_descendant_ids(category):
 @login_required
 def asset_list(request):
     """Display and filter the list of assets."""
+
     assets = Asset.objects.select_related("category").all()
 
+    # Read filter parameters
     search_query = request.GET.get("q", "").strip()
     category_id = request.GET.get("category", "")
     status = request.GET.get("status", "")
 
+    # Apply filters
     if search_query:
         assets = assets.filter(
             Q(asset_tag__icontains=search_query)
@@ -179,6 +183,7 @@ def asset_list(request):
     if status:
         assets = assets.filter(status=status)
 
+    # Configure available sorting options
     sort_options = {
         "asset_tag": "asset_tag",
         "manufacturer": "manufacturer",
@@ -206,29 +211,126 @@ def asset_list(request):
 
     assets = assets.order_by(order_by_field)
 
+    # Configure table columns
+    table_columns = [
+        {
+            "label": "Asset tag",
+            "sort_key": "asset_tag",
+            "sortable": True,
+            "width": "13%",
+        },
+        {
+            "label": "Category",
+            "sort_key": "category",
+            "sortable": True,
+            "width": "16%",
+        },
+        {
+            "label": "Manufacturer",
+            "sort_key": "manufacturer",
+            "sortable": True,
+            "width": "14%",
+        },
+        {
+            "label": "Model",
+            "sort_key": "model",
+            "sortable": True,
+            "width": "14%",
+        },
+        {
+            "label": "Serial number",
+            "sort_key": "serial_number",
+            "sortable": True,
+            "width": "15%",
+        },
+        {
+            "label": "Status",
+            "sort_key": "status",
+            "sortable": True,
+            "width": "13%",
+        },
+        {
+            "label": "Actions",
+            "sortable": False,
+            "width": "110px",
+            "center": True,
+        },
+    ]
+
+    # Generate sorting URLs while preserving active filters
+    for column in table_columns:
+        if column["sortable"]:
+            query_params = request.GET.copy()
+            query_params.pop("page", None)
+
+            column_sort = column["sort_key"]
+
+            if column_sort == sort_field and not sort_descending:
+                query_params["sort"] = f"-{column_sort}"
+            else:
+                query_params["sort"] = column_sort
+
+            column["sort_url"] = f"?{query_params.urlencode()}"
+
+    # Generate sorting reset URL
+    reset_params = request.GET.copy()
+    reset_params.pop("sort", None)
+    reset_params.pop("page", None)
+
+    reset_sort_url = f"?{reset_params.urlencode()}"
+
+    # Paginate results
     paginator = Paginator(assets, 20)
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
 
-    categories = AssetCategory.objects.all().order_by(
-        "name"
-    )
+    categories = AssetCategory.objects.all().order_by("name")
 
-    return render(
-        request,
-        "assets/asset_list.html",
-        {
-            "page_obj": page_obj,
-            "categories": categories,
-            "search_query": search_query,
-            "selected_category": category_id,
-            "selected_status": status,
-            "status_choices": Asset.Status.choices,
-            "current_sort": sort_field,
-            "sort_descending": sort_descending,
-            "sort_active": sort_active,
-        },
-    )
+    # Generate pagination query parameters
+    pagination_params = request.GET.copy()
+    pagination_params.pop("page", None)
+
+    pagination_query = pagination_params.urlencode()
+
+    context = {
+        # Module-specific data
+        "page_obj": page_obj,
+        "categories": categories,
+        "search_query": search_query,
+        "selected_category": category_id,
+        "selected_status": status,
+        "status_choices": Asset.Status.choices,
+
+        # Page header configuration
+        "page_title": "Equipment",
+        "page_description": "Manage company equipment and hardware assets.",
+        "page_action_url": (
+            reverse("assets:asset_create")
+            if request.user.is_it_manager else None
+        ),
+        "page_action_label": "Add Equipment",
+
+        # Table configuration
+        "table_title": "Asset list",
+        "table_columns": table_columns,
+        "table_row_template": "assets/components/asset_rows.html",
+        "table_empty_message": "No assets found.",
+        "table_count_label": "assets",
+
+        # Sorting state
+        "current_sort": sort_field,
+        "sort_descending": sort_descending,
+        "sort_active": sort_active,
+        "reset_sort_url": reset_sort_url,
+
+        # Filtering
+        "filter_fields_template": "assets/components/asset_filters.html",
+
+        # Pagination
+        "pagination_query": pagination_query,
+    }
+
+    return render(request, "assets/asset_list.html", context)
 
 @it_management_required
 def asset_create(request):

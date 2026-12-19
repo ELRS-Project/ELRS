@@ -1,0 +1,29 @@
+
+{% for employee in page_obj %}
+    <tr>
+        <td>
+            {{ employee.first_name }} {{ employee.last_name }}
+        </td>
+
+        <td>{{ employee.email|default:"—" }}</td>
+
+        <td>{{ employee.position|default:"—" }}</td>
+
+        <td>{{ employee.department|default:"—" }}</td>
+
+        <td>
+            {% if employee.is_active %}
+                <span class="badge bg-success">Active</span>
+            {% else %}
+                <span class="badge bg-secondary">Inactive</span>
+            {% endif %}
+        </td>
+
+        <td class="text-center">
+            <a href="{% url 'employees:employee_detail' employee.pk %}"
+               class="btn btn-sm btn-outline-primary">
+                Details
+            </a>
+        </td>
+    </tr>
+{% endfor %}

@@ -18,7 +18,7 @@
         {% if user.is_it_manager %}
             <a href="{% url 'assets:category_create' %}"
                class="btn btn-primary">
-                Add category
+                Add Category
             </a>
         {% endif %}
     </div>
@@ -150,4 +150,32 @@
     }
 </style>
 
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll(".category-toggle").forEach(function (button) {
+            const targetSelector = button.getAttribute("data-bs-target");
+            const target = document.querySelector(targetSelector);
+            const icon = button.querySelector("span");
+
+            if (!target || !icon) {
+                return;
+            }
+
+            target.addEventListener("show.bs.collapse", function (event) {
+                if (event.target === target) {
+                    icon.textContent = "▾";
+                }
+            });
+
+            target.addEventListener("hide.bs.collapse", function (event) {
+                if (event.target === target) {
+                    icon.textContent = "▸";
+                }
+            });
+        });
+    });
+</script>
 {% endblock %}

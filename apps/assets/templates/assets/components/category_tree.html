@@ -10,12 +10,12 @@
                     type="button"
                     data-bs-toggle="collapse"
                     data-bs-target="#category-children-{{ node.category.pk }}"
-                    aria-expanded="true"
+                    aria-expanded="false"
                     aria-controls="category-children-{{ node.category.pk }}"
                     aria-label="Toggle subcategories"
                     style="width: 24px; min-width: 24px;"
                 >
-                    <span aria-hidden="true">▾</span>
+                    <span aria-hidden="true">▸</span>
                 </button>
             {% else %}
                 <span class="me-2" style="width: 24px; min-width: 24px;"></span>
@@ -60,7 +60,7 @@
 
     {% if node.children %}
         <ul
-            class="list-group list-group-flush ms-3 mt-2 collapse show"
+            class="list-group list-group-flush ms-3 mt-2 collapse"
             id="category-children-{{ node.category.pk }}"
             data-category-children
         >

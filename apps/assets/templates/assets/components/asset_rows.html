@@ -1,0 +1,35 @@
+
+{% for asset in page_obj %}
+    <tr>
+        <td>{{ asset.asset_tag|default:"—" }}</td>
+
+        <td>{{ asset.category|default:"—" }}</td>
+
+        <td>{{ asset.manufacturer|default:"—" }}</td>
+
+        <td>{{ asset.model|default:"—" }}</td>
+
+        <td>{{ asset.serial_number|default:"—" }}</td>
+
+        <td>
+            {% if asset.status == "ACTIVE" %}
+                <span class="badge bg-success">Active</span>
+            {% elif asset.status == "MAINTENANCE" %}
+                <span class="badge bg-warning text-dark">Maintenance</span>
+            {% elif asset.status == "RETIRED" %}
+                <span class="badge bg-secondary">Retired</span>
+            {% elif asset.status == "LOST" %}
+                <span class="badge bg-danger">Lost</span>
+            {% else %}
+                {{ asset.status|default:"-" }}
+            {% endif %}
+        </td>
+
+        <td class="text-center">
+            <a href="{% url 'assets:asset_detail' asset.pk %}"
+               class="btn btn-sm btn-outline-primary">
+                Details
+            </a>
+        </td>
+    </tr>
+{% endfor %}

@@ -7,6 +7,8 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.urls import reverse
+
 from core.decorators import admin_required
 from django.db import transaction
 from django.db.models import Q
@@ -43,12 +45,28 @@ def employee_list(request):
 
     employees = Employee.objects.all()
 
+    # Read filter parameters
     search_query = request.GET.get("search", "").strip()
     department = request.GET.get("department", "").strip()
     status = request.GET.get("status", "").strip()
 
-    sort_active = "sort" in request.GET
+    # Apply filters
+    if search_query:
+        employees = employees.filter(
+            Q(first_name__icontains=search_query)
+            | Q(last_name__icontains=search_query)
+            | Q(email__icontains=search_query)
+        )
 
+    if department:
+        employees = employees.filter(department=department)
+
+    if status == "active":
+        employees = employees.filter(is_active=True)
+    elif status == "inactive":
+        employees = employees.filter(is_active=False)
+
+    # Configure available sorting options
     sort_options = {
         "name": ("last_name", "first_name"),
         "email": "email",
@@ -57,6 +75,7 @@ def employee_list(request):
         "status": "is_active",
     }
 
+    sort_active = "sort" in request.GET
     sort_parameter = request.GET.get("sort", "name")
 
     sort_descending = sort_parameter.startswith("-")
@@ -78,21 +97,69 @@ def employee_list(request):
 
     employees = employees.order_by(*order_by_fields)
 
-    if search_query:
-        employees = employees.filter(
-            Q(first_name__icontains=search_query)
-            | Q(last_name__icontains=search_query)
-            | Q(email__icontains=search_query)
-        )
+    # Configure table columns
+    table_columns = [
+        {
+            "label": "Name",
+            "sort_key": "name",
+            "sortable": True,
+            "width": "18%",
+        },
+        {
+            "label": "Email",
+            "sort_key": "email",
+            "sortable": True,
+            "width": "22%",
+        },
+        {
+            "label": "Position",
+            "sort_key": "position",
+            "sortable": True,
+            "width": "17%",
+        },
+        {
+            "label": "Department",
+            "sort_key": "department",
+            "sortable": True,
+            "width": "17%",
+        },
+        {
+            "label": "Status",
+            "sort_key": "status",
+            "sortable": True,
+            "width": "14%",
+        },
+        {
+            "label": "Actions",
+            "sortable": False,
+            "width": "110px",
+            "center": True,
+        },
+    ]
 
-    if department:
-        employees = employees.filter(department=department)
+    # Generate sorting URLs while preserving active filters
+    for column in table_columns:
+        if column["sortable"]:
+            query_params = request.GET.copy()
+            query_params.pop("page", None)
 
-    if status == "active":
-        employees = employees.filter(is_active=True)
-    elif status == "inactive":
-        employees = employees.filter(is_active=False)
+            column_sort = column["sort_key"]
 
+            if column_sort == sort_field and not sort_descending:
+                query_params["sort"] = f"-{column_sort}"
+            else:
+                query_params["sort"] = column_sort
+
+            column["sort_url"] = f"?{query_params.urlencode()}"
+
+    # Generate sorting reset URL
+    reset_params = request.GET.copy()
+    reset_params.pop("sort", None)
+    reset_params.pop("page", None)
+
+    reset_sort_url = f"?{reset_params.urlencode()}"
+
+    # Paginate results
     paginator = Paginator(employees, 20)
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
@@ -104,15 +171,46 @@ def employee_list(request):
         .order_by("department")
     )
 
+    pagination_params = request.GET.copy()
+    pagination_params.pop("page", None)
+
+    pagination_query = pagination_params.urlencode()
+
     context = {
+        # Module-specific data
         "page_obj": page_obj,
         "departments": departments,
         "search_query": search_query,
         "selected_department": department,
         "selected_status": status,
+
+        # Page header configuration
+        "page_title": "Employees",
+        "page_description": "Manage company employees",
+        "page_action_url": (
+            reverse("employees:employee_create")
+            if request.user.is_admin else None
+        ),
+        "page_action_label": "Add Employee",
+
+        # Table configuration
+        "table_title": "Employee list",
+        "table_columns": table_columns,
+        "table_row_template": "employees/components/employee_rows.html",
+        "table_empty_message": "No employees found.",
+        "table_count_label": "employees",
+
+        # Sorting state
         "current_sort": sort_field,
         "sort_descending": sort_descending,
         "sort_active": sort_active,
+        "reset_sort_url": reset_sort_url,
+
+        # Filtering
+        "filter_fields_template": "employees/components/employee_filters.html",
+
+        # Pagination
+        "pagination_query": pagination_query,
     }
 
     return render(request, "employees/employee_list.html", context)
