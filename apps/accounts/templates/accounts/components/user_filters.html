@@ -1,0 +1,56 @@
+
+<div class="row g-3">
+    <div class="col-md-5">
+        <label for="id_q" class="form-label">Search users</label>
+        <input
+            type="text"
+            name="q"
+            id="id_q"
+            class="form-control"
+            placeholder="Username, name or email"
+            value="{{ search_query }}"
+        >
+    </div>
+
+    <div class="col-md-3">
+        <label for="id_role" class="form-label">Role</label>
+        <select name="role" id="id_role" class="form-select">
+            <option value="">All roles</option>
+            {% for value, label in role_choices %}
+                <option
+                    value="{{ value }}"
+                    {% if selected_role == value %}selected{% endif %}
+                >
+                    {{ label }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <label for="id_status" class="form-label">Status</label>
+        <select name="status" id="id_status" class="form-select">
+            <option value="">All users</option>
+            <option value="active" {% if selected_status == "active" %}selected{% endif %}>
+                Active
+            </option>
+            <option value="inactive" {% if selected_status == "inactive" %}selected{% endif %}>
+                Inactive
+            </option>
+            <option value="temp_password" {% if selected_status == "temp_password" %}selected{% endif %}>
+                Temp Password
+            </option>
+        </select>
+    </div>
+
+    <div class="col-md-2 d-flex align-items-end">
+        <div class="d-flex gap-2 w-100">
+            <button type="submit" class="btn btn-primary flex-grow-1">
+                Filter
+            </button>
+            <a href="{% url 'accounts:user_list' %}" class="btn btn-outline-secondary">
+                Reset
+            </a>
+        </div>
+    </div>
+</div>

@@ -85,7 +85,7 @@
                         {% if employee.is_active %}
                             <span class="badge bg-success">Active</span>
                         {% else %}
-                            <span class="badge bg-secondary">Inactive</span>
+                            <span class="badge bg-danger">Inactive</span>
                         {% endif %}
                     </dd>
 
@@ -104,7 +104,7 @@
                         href="{% url 'employees:employee_grant_access' pk=employee.pk %}"
                         class="btn btn-sm btn-primary"
                     >
-                        + Grant System Access
+                        Grant System Access
                     </a>
                 {% endif %}
             </div>

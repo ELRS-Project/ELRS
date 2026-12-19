@@ -85,14 +85,17 @@ class UserListView(AdminRequiredMixin, ListView):
     model = User
     template_name = 'accounts/user_list.html'
     context_object_name = 'users'
+    paginate_by = 20
 
     def get_queryset(self):
+        """Return filtered and sorted users."""
+
         queryset = super().get_queryset()
 
         search_query = self.request.GET.get('q', '').strip()
         role_filter = self.request.GET.get('role', '').strip()
         status_filter = self.request.GET.get('status', '').strip()
-        sort_by = self.request.GET.get('sort', 'username').strip()
+        sort_parameter = self.request.GET.get('sort', 'username').strip()
 
         if search_query:
             queryset = queryset.filter(
@@ -123,22 +126,134 @@ class UserListView(AdminRequiredMixin, ListView):
 
         sort_mapping = {
             'username': ('-is_superuser', 'username'),
-            'username_desc': ('-is_superuser', '-username'),
+            '-username': ('-is_superuser', '-username'),
+            'full_name': ('-is_superuser', 'last_name', 'first_name'),
+            '-full_name': ('-is_superuser', '-last_name', '-first_name'),
+            'email': ('-is_superuser', 'email'),
+            '-email': ('-is_superuser', '-email'),
             'role': ('-is_superuser', role_order, 'username'),
+            '-role': ('-is_superuser', role_order.desc(), 'username'),
             'status': ('-is_superuser', '-is_active', '-must_change_password', 'username'),
             'newest': ('-is_superuser', '-date_joined'),
         }
 
-        order_fields = sort_mapping.get(sort_by, ('-is_superuser', 'username'))
+        order_fields = sort_mapping.get(
+            sort_parameter,
+            sort_mapping['username']
+        )
+
         return queryset.order_by(*order_fields)
 
     def get_context_data(self, **kwargs):
+        """Provide configuration and filter data for the user list page."""
+
         context = super().get_context_data(**kwargs)
-        context['role_choices'] = User.Role.choices
-        context['search_query'] = self.request.GET.get('search', '').strip()
-        context['selected_role'] = self.request.GET.get('role', '').strip()
-        context['selected_status'] = self.request.GET.get('status', '').strip()
-        context['selected_sort'] = self.request.GET.get('sort', 'username').strip()
+
+        search_query = self.request.GET.get('q', '').strip()
+        selected_role = self.request.GET.get('role', '').strip()
+        selected_status = self.request.GET.get('status', '').strip()
+
+        sort_parameter = self.request.GET.get('sort', 'username').strip()
+
+        sort_options = {
+            'username': 'username',
+            '-username': 'username',
+            'full_name': 'full_name',
+            '-full_name': 'full_name',
+            'email': 'email',
+            '-email': 'email',
+            'role': 'role',
+            '-role': 'role',
+        }
+
+        sort_field = sort_options.get(sort_parameter, 'username')
+        sort_descending = sort_parameter.startswith('-')
+
+        table_columns = [
+            {
+                'label': 'Username',
+                'sort_key': 'username',
+                'sortable': True,
+                'width': '11%',
+            },
+            {
+                'label': 'Full Name',
+                'sort_key': 'full_name',
+                'sortable': True,
+                'width': '12%',
+            },
+            {
+                'label': 'Email',
+                'sort_key': 'email',
+                'sortable': True,
+                'width': '14%',
+            },
+            {
+                'label': 'Role',
+                'sort_key': 'role',
+                'sortable': True,
+                'width': '10%',
+            },
+            {
+                'label': 'Status',
+                'sortable': False,
+                'width': '19%',
+            },
+            {
+                'label': 'Actions',
+                'sortable': False,
+                'width': '360px',
+                'center': True,
+            },
+        ]
+
+        for column in table_columns:
+            if column['sortable']:
+                query_params = self.request.GET.copy()
+                query_params.pop('page', None)
+
+                column_sort = column['sort_key']
+
+                if column_sort == sort_field and not sort_descending:
+                    query_params['sort'] = f'-{column_sort}'
+                else:
+                    query_params['sort'] = column_sort
+
+                column['sort_url'] = f"?{query_params.urlencode()}"
+
+        reset_params = self.request.GET.copy()
+        reset_params.pop('sort', None)
+        reset_params.pop('page', None)
+
+        pagination_params = self.request.GET.copy()
+        pagination_params.pop('page', None)
+
+        context.update({
+            'page_title': 'User Management',
+            'page_description': 'Manage system users and their access permissions.',
+            'page_action_url': reverse_lazy('accounts:user_create'),
+            'page_action_label': 'Add User',
+
+            'search_query': search_query,
+            'selected_role': selected_role,
+            'selected_status': selected_status,
+            'role_choices': User.Role.choices,
+
+            'filter_fields_template': 'accounts/components/user_filters.html',
+
+            'table_title': 'User list',
+            'table_columns': table_columns,
+            'table_row_template': 'accounts/components/user_rows.html',
+            'table_empty_message': 'No users match the selected filters.',
+            'table_count_label': 'users',
+
+            'current_sort': sort_field,
+            'sort_descending': sort_descending,
+            'sort_active': 'sort' in self.request.GET,
+            'reset_sort_url': f"?{reset_params.urlencode()}",
+            'pagination_query': pagination_params.urlencode(),
+        })
+
         return context
 
 class UserCreateView(AdminRequiredMixin, CreateView):
