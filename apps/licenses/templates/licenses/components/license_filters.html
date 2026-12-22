@@ -1,0 +1,48 @@
+<div class="row g-3 align-items-end">
+    <div class="col-md-6 col-lg-4">
+        <label for="search" class="form-label">Search licenses</label>
+        <input type="search" class="form-control" id="search" name="search"
+               value="{{ search_query }}" placeholder="Search by software or vendor">
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <label for="license_type" class="form-label">License type</label>
+        <select id="license_type" name="license_type" class="form-select">
+            <option value="">All types</option>
+            {% for value, label in license_types %}
+                <option value="{{ value }}" {% if selected_license_type == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+            <option value="unspecified" {% if selected_license_type == "unspecified" %}selected{% endif %}>Unspecified</option>
+        </select>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <label for="validity_period" class="form-label">Validity period</label>
+        <select id="validity_period" name="validity_period" class="form-select">
+            <option value="">All periods</option>
+            {% for value, label in validity_periods %}
+                <option value="{{ value }}" {% if selected_validity_period == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+            <option value="unspecified" {% if selected_validity_period == "unspecified" %}selected{% endif %}>Unspecified</option>
+        </select>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <label for="status" class="form-label">Status</label>
+        <select id="status" name="status" class="form-select">
+            <option value="">All statuses</option>
+            {% for value, label in statuses %}
+                <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-6 col-lg-4">
+        <label for="usage" class="form-label">License usage</label>
+        <select id="usage" name="usage" class="form-select">
+            <option value="">All licenses</option>
+            <option value="free" {% if selected_usage == "free" %}selected{% endif %}>Below limit</option>
+            <option value="full" {% if selected_usage == "full" %}selected{% endif %}>At limit</option>
+        </select>
+    </div>
+    <div class="col-md-6 col-lg-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+        <a href="{% url 'licenses:license_list' %}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+</div>

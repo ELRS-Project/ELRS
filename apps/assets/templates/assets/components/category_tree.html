@@ -25,6 +25,9 @@
                 <strong class="text-break" data-category-name>
                     {{ node.category.name }}
                 </strong>
+                {% if node.category.code %}
+                    <span class="badge bg-secondary ms-1">{{ node.category.code }}</span>
+                {% endif %}
 
                 {% if node.category.description %}
                     <p class="text-muted small mb-0 text-break">

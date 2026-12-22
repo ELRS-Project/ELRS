@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} - ELRS{% endblock %}
+{% block content %}
+<div class="py-4">
+    <h2 class="mb-1">{{ page_title }}</h2>
+    <p class="text-muted">{{ license.name }} · #{{ license.pk }}{% if form.original %} · Renewal #{{ form.original.pk }} ({{ form.original.renewal_date|date:"Y-m-d" }}){% endif %}</p>
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <h5 class="card-header bg-white py-3">Current terms</h5>
+                <div class="card-body">
+                    {% include "licenses/components/license_status.html" %}
+                    <dl class="mt-3 mb-0">
+                        <dt>Validity period</dt><dd>{{ license.get_validity_period_display|default:"Unspecified" }}</dd>
+                        <dt>Expiration date</dt><dd>{{ license.expiration_date|date:"Y-m-d"|default:"Perpetual" }}</dd>
+                        <dt>Usage</dt><dd>{{ license.used_seats }} / {{ license.seat_limit }} {{ license.unit_label }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <form method="post" class="card card-body shadow-sm p-4">
+                {% csrf_token %}
+                {{ form.version }}
+                {% if form.action == "CANCELLATION" %}
+                    <div class="alert alert-warning">
+                        <h5>Restore the terms before this renewal?</h5>
+                        <div>Validity period: <strong>{{ restored_period|default:"Unspecified" }}</strong></div>
+                        <div>Expiration date: <strong>{{ form.expiration|date:"Y-m-d"|default:"Perpetual" }}</strong></div>
+                        <div>Limit: <strong>{{ form.limit }} {{ license.unit_label }}</strong></div>
+                        {% if form.expiration and form.expiration < today %}
+                            <div class="mt-2 fw-bold">The license will be expired.</div>
+                        {% endif %}
+                    </div>
+                {% elif form.action == "CORRECTION" %}
+                    <p>Correct the latest renewal. The previous expiration date was {{ form.original.previous_expiration_date|date:"Y-m-d" }}.</p>
+                {% else %}
+                    <p>Only the usage limit will change. The validity period and expiration date will stay the same.</p>
+                {% endif %}
+                {% if form.keep_limit %}
+                    <div class="alert alert-info">A later limit change will be preserved ({{ license.seat_limit }} {{ license.unit_label }}).</div>
+                {% endif %}
+                {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+                {% for field in form.visible_fields %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<div class="small text-danger">{{ error }}</div>{% endfor %}
+                    </div>
+                {% endfor %}
+                <p class="text-muted small">Assignments and earlier history entries will be retained.</p>
+                <div class="d-flex gap-2">
+                    <button class="btn {% if form.action == 'CANCELLATION' %}btn-danger{% else %}btn-primary{% endif %}" type="submit">
+                        {% if form.action == "CANCELLATION" %}Confirm undo{% elif form.action == "CORRECTION" %}Confirm correction{% else %}Confirm limit change{% endif %}
+                    </button>
+                    <a class="btn btn-outline-secondary" href="{% url 'licenses:license_detail' license.pk %}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+{% if form.action == "CORRECTION" %}
+<script>
+    const period = document.getElementById("id_new_validity_period");
+    const expiration = document.getElementById("id_new_expiration_date");
+    function updateCorrectionDate() {
+        expiration.disabled = period.value === "PERPETUAL";
+        expiration.required = !expiration.disabled;
+    }
+    period.addEventListener("change", updateCorrectionDate);
+    updateCorrectionDate();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,4 @@
+{% with status=license.status %}
+    <span class="badge {% if status == 'expired' %}bg-danger{% elif status == 'critical' %}text-dark{% elif status == 'soon' %}bg-warning text-dark{% elif status == 'upcoming' %}bg-primary{% elif status == 'perpetual' %}bg-secondary{% else %}bg-success{% endif %}"
+          {% if status == 'critical' %}style="background-color: #fd9843"{% endif %}>{{ status.label }}</span>
+{% endwith %}
