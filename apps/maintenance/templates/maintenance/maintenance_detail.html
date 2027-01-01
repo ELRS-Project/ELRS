@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}{{ record.title }} - ELRS{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>{{ record.title }}</h2>
+            <p class="text-muted mb-0">
+                Maintenance record #{{ record.pk }}
+            </p>
+        </div>
+
+        <a href="{% url 'maintenance:maintenance_list' %}"
+           class="btn btn-outline-secondary">
+            Back to maintenance
+        </a>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header">
+            Maintenance information
+        </div>
+
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <strong>Equipment</strong>
+                    <p>
+                        <a href="{% url 'assets:asset_detail' record.asset.pk %}"
+                           class="table-link">
+                            {{ record.asset.asset_tag }}
+                            — {{ record.asset.manufacturer|default:"—" }}
+                            {{ record.asset.model|default:"—" }}
+                        </a>
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Type</strong>
+                    <p>{{ record.get_maintenance_type_display }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Status</strong>
+                    <p>
+                        {% if record.status == "REPORTED" %}
+                            <span class="badge bg-warning text-dark">Reported</span>
+                        {% elif record.status == "IN_PROGRESS" %}
+                            <span class="badge bg-primary">In progress</span>
+                        {% elif record.status == "COMPLETED" %}
+                            <span class="badge bg-success">Completed</span>
+                        {% endif %}
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Reported at</strong>
+                    <p>{{ record.reported_at|date:"Y-m-d H:i"|default:"—" }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Started at</strong>
+                    <p>{{ record.started_at|date:"Y-m-d H:i"|default:"—" }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Completed at</strong>
+                    <p>{{ record.completed_at|date:"Y-m-d H:i"|default:"—" }}</p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Performed by</strong>
+                    <p>
+                        {{ record.performed_by|default:"—" }}
+                    </p>
+                </div>
+
+                <div class="col-md-6">
+                    <strong>Cost</strong>
+                    <p>
+                        {% if record.cost != None %}
+                            {{ record.cost }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </p>
+                </div>
+
+                <div class="col-12">
+                    <strong>Description</strong>
+                    <p class="mb-0">
+                        {{ record.description|default:"—"|linebreaksbr }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if request.user.is_it_manager or request.user.is_admin %}
+        <div class="d-flex gap-2">
+            {% if record.status == "REPORTED" %}
+                <form method="post"
+                      action="{% url 'maintenance:maintenance_start' record.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary"
+                            onclick="return confirm('Are you sure you want to start this maintenance?');">>
+                        Start maintenance
+                    </button>
+                </form>
+            {% elif record.status == "IN_PROGRESS" %}
+                <form method="post"
+                      action="{% url 'maintenance:maintenance_complete' record.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success"
+                            onclick="return confirm('Are you sure you want to complete this maintenance?');">
+                        Complete maintenance
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

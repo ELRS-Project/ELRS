@@ -10,8 +10,11 @@ from apps.licenses.panels import license_panel
 from .forms import AssetCategoryForm, AssetForm
 
 from .models import AssetCategory, Asset
+from apps.assignments.models import AssetAssignment
 
 from core.decorators import it_management_required
+from ..maintenance.models import MaintenanceRecord
+
 
 @login_required
 def category_list(request):
@@ -361,10 +364,32 @@ def asset_detail(request, pk):
         pk=pk,
     )
 
+    active_assignment = (
+        AssetAssignment.objects
+        .filter(
+            asset=asset,
+            returned_at__isnull=True,
+        )
+        .select_related("employee")
+        .first()
+    )
+
+    maintenance_records = (
+        MaintenanceRecord.objects
+        .filter(asset=asset)
+        .select_related("created_by")
+        .order_by("-reported_at")
+    )
+
     return render(
         request,
         "assets/asset_detail.html",
-        {"asset": asset, "panel": license_panel(request.user, asset)},
+        {
+            "asset": asset,
+            "panel": license_panel(request.user, asset),
+            "active_assignment": active_assignment,
+            "maintenance_records": maintenance_records,
+        }
     )
 
 @it_management_required
@@ -411,4 +436,69 @@ def asset_delete(request, pk):
         request,
         "assets/asset_confirm_delete.html",
         {"asset": asset},
+    )
+
+@login_required
+def asset_history(request, pk):
+    """Display the complete chronological history of an asset."""
+
+    asset = get_object_or_404(Asset, pk=pk)
+
+    assignments = (
+        AssetAssignment.objects
+        .filter(asset=asset)
+        .select_related("employee", "assigned_by", "returned_by")
+    )
+
+    maintenance_records = (
+        MaintenanceRecord.objects
+        .filter(asset=asset)
+        .select_related("created_by")
+    )
+
+    history_items = []
+
+    for assignment in assignments:
+        history_items.append({
+            "event_type": "Assignment",
+            "title": (
+                f"{assignment.employee.first_name} "
+                f"{assignment.employee.last_name}"
+            ),
+            "date": assignment.assigned_at,
+            "end_date": assignment.returned_at,
+            "status": (
+                "Returned" if assignment.returned_at else "Assigned"
+            ),
+            "url": reverse(
+                "assignments:assignment_detail",
+                args=[assignment.pk],
+            ),
+        })
+
+    for record in maintenance_records:
+        history_items.append({
+            "event_type": "Maintenance",
+            "title": record.title,
+            "date": record.reported_at,
+            "end_date": record.completed_at,
+            "status": record.get_status_display(),
+            "url": reverse(
+                "maintenance:maintenance_detail",
+                args=[record.pk],
+            ),
+        })
+
+    history_items.sort(
+        key=lambda item: item["date"],
+        reverse=True,
+    )
+
+    return render(
+        request,
+        "assets/asset_history.html",
+        {
+            "asset": asset,
+            "history_items": history_items,
+        },
     )

@@ -17,6 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import EmployeeCreateForm, EmployeeForm, EmployeeGrantAccessForm
 from .models import Employee
+from apps.assignments.models import AssetAssignment
 
 User = get_user_model()
 
@@ -271,13 +272,24 @@ def employee_detail(request, pk):
 
     employee = get_object_or_404(Employee, pk=pk)
 
+    active_assignments = (
+        AssetAssignment.objects
+        .filter(
+            employee=employee,
+            returned_at__isnull=True,
+        )
+        .select_related("asset")
+        .order_by("-assigned_at")
+    )
+
     return render(
         request,
         "employees/employee_detail.html",
         {
             "employee": employee,
             "panel": license_panel(request.user, employee),
-        },
+            "active_assignments": active_assignments,
+        }
     )
 
 @admin_required

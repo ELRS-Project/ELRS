@@ -1,0 +1,56 @@
+<div class="row g-3">
+    <div class="col-md-6">
+        <label for="id_q" class="form-label">Search</label>
+        <input
+            type="text"
+            name="q"
+            id="id_q"
+            class="form-control"
+            placeholder="Title, description or performed by"
+            value="{{ request.GET.q|default:'' }}"
+        >
+    </div>
+
+    <div class="col-md-3">
+        <label for="{{ filter_form.maintenance_type.id_for_label }}"
+               class="form-label">
+            Type
+        </label>
+        {{ filter_form.maintenance_type }}
+    </div>
+
+    <div class="col-md-3">
+        <label for="{{ filter_form.status.id_for_label }}"
+               class="form-label">
+            Status
+        </label>
+        {{ filter_form.status }}
+    </div>
+
+    <div class="col-md-3">
+        <label for="{{ filter_form.date_from.id_for_label }}"
+               class="form-label">
+            Reported date from
+        </label>
+        {{ filter_form.date_from }}
+    </div>
+
+    <div class="col-md-3">
+        <label for="{{ filter_form.date_to.id_for_label }}"
+               class="form-label">
+            Reported date to
+        </label>
+        {{ filter_form.date_to }}
+    </div>
+
+    <div class="col-md-6 d-flex align-items-end gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">
+            Filter
+        </button>
+
+        <a href="{% url 'maintenance:asset_maintenance_history' asset.pk %}"
+           class="btn btn-outline-secondary">
+            Reset
+        </a>
+    </div>
+</div>
