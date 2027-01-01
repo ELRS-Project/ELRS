@@ -3,7 +3,7 @@
 <tr>
     <td class="fw-semibold">
         {% if u.role == "IT_MANAGER" and u.is_active %}
-            <a href="{% url 'employees:employee_list' %}?manager={{ u.pk }}" title="View managed employees">{{ u.username }}</a>
+            <a href="{% url 'employees:employee_list' %}?manager={{ u.pk }}" title="View managed employees" class="table-link">{{ u.username }}</a>
         {% else %}
             {{ u.username }}
         {% endif %}
