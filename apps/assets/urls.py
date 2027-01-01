@@ -14,4 +14,5 @@ urlpatterns = [
     path("equipment/<int:pk>/", views.asset_detail, name="asset_detail"),
     path("equipment/<int:pk>/edit/", views.asset_edit, name="asset_edit"),
     path("equipment/<int:pk>/delete/", views.asset_delete, name="asset_delete"),
+    path("equipment/<int:pk>/history/", views.asset_history, name="asset_history"),
 ]
