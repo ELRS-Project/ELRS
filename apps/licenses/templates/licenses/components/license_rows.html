@@ -1,0 +1,19 @@
+{% for license in page_obj %}
+    <tr>
+        <td>{{ license.name }}</td>
+        <td>{{ license.vendor|default:"—" }}</td>
+        <td>
+            {{ license.used_seats }} / {{ license.seat_limit }} {{ license.unit_label }}
+            {% if not license.available_seats %}
+                <span class="badge bg-warning text-dark">Full</span>
+            {% endif %}
+        </td>
+        <td>{{ license.purchase_date|date:"Y-m-d" }}</td>
+        <td>{{ license.expiration_date|date:"Y-m-d"|default:"Perpetual" }}</td>
+        <td>{% include "licenses/components/license_status.html" %}</td>
+        <td class="text-center">
+            <a href="{% url 'licenses:license_detail' license.pk %}"
+               class="btn btn-sm btn-outline-primary">Details</a>
+        </td>
+    </tr>
+{% endfor %}

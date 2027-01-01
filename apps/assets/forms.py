@@ -11,6 +11,7 @@ class AssetCategoryForm(forms.ModelForm):
         model = AssetCategory
         fields = [
             "name",
+            "code",
             "parent",
             "description",
         ]
@@ -19,6 +20,7 @@ class AssetCategoryForm(forms.ModelForm):
                 "class": "form-control",
                 "placeholder": "Enter category name",
             }),
+            "code": forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g. SERVERS"}),
             "parent": forms.Select(attrs={
                 "class": "form-select",
             }),
@@ -70,6 +72,7 @@ class AssetForm(forms.ModelForm):
             "category",
             "manufacturer",
             "model",
+            "core_count",
             "serial_number",
             "purchase_date",
             "purchase_price",
@@ -82,6 +85,7 @@ class AssetForm(forms.ModelForm):
                 "class": "form-control",
                 "placeholder": "Enter asset tag",
             }),
+            "core_count": forms.NumberInput(attrs={"class": "form-control", "min": 1}),
             "category": forms.Select(attrs={
                 "class": "form-select",
             }),

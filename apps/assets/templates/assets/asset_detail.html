@@ -44,6 +44,9 @@
                         <dt class="col-sm-5">Category</dt>
                         <dd class="col-sm-7">{{ asset.category.name }}</dd>
 
+                        <dt class="col-sm-5">CPU cores</dt>
+                        <dd class="col-sm-7">{{ asset.core_count|default:"—" }}</dd>
+
                         <dt class="col-sm-5">Manufacturer</dt>
                         <dd class="col-sm-7">{{ asset.manufacturer }}</dd>
 
@@ -126,6 +129,7 @@
                 </div>
             </div>
         </div>
+        {% include "licenses/components/target_licenses.html" %}
     </div>
 </div>
 {% endblock %}

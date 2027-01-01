@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Assign license - ELRS{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <h2>Assign license</h2>
+    <p class="text-muted">{{ license.name }} · {{ license.vendor }} · #{{ license.pk }}</p>
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">{{ license.get_license_type_display }} · Available {{ license.unit_label }}: {{ license.available_seats }}</h5>
+        </div>
+        <form method="post" class="card-body p-4">
+            {% csrf_token %}
+            <p>{{ license.assignment_rule }}</p>
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+            {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+            <datalist id="offices">
+                {% for office in offices %}<option value="{{ office }}"></option>{% endfor %}
+            </datalist>
+            <button type="submit" class="btn btn-primary">Assign license</button>
+            <a href="{% url 'licenses:license_detail' license.pk %}" class="btn btn-outline-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

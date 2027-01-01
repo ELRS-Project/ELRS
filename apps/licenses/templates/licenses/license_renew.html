@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Renew license - ELRS{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <h2 class="mb-1">Renew license</h2>
+    <p class="text-muted mb-4">{{ license.name }} · #{{ license.pk }} · {{ license.vendor }}</p>
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <h5 class="card-header bg-white py-3">Current terms</h5>
+                <div class="card-body">
+                    {% include "licenses/components/license_status.html" %}
+                    <dl class="mt-3 mb-0">
+                        <dt>Validity period</dt>
+                        <dd>{{ license.get_validity_period_display|default:"Unspecified" }}</dd>
+                        <dt>Expiration date</dt>
+                        <dd>{{ license.expiration_date|date:"Y-m-d" }}</dd>
+                        <dt>Usage</dt>
+                        <dd>{{ license.used_seats }} / {{ license.seat_limit }} {{ license.unit_label }}</dd>
+                    </dl>
+                    <p class="text-muted mb-0">All assignments will be preserved.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <h5 class="card-header bg-white py-3">Renewal terms</h5>
+                <form method="post" class="card-body p-4">
+                    {% csrf_token %}
+                    {{ form.version }}
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                    {% endif %}
+                    <div class="row g-3">
+                        {% for field in form.visible_fields %}
+                            <div class="{% if field.name == 'notes' %}col-12{% else %}col-md-6{% endif %}" id="row_{{ field.name }}">
+                                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                                {{ field }}
+                                {% if field.name == "new_expiration_date" %}
+                                    <div class="form-text">Adjust the suggested date to match your contract.</div>
+                                {% endif %}
+                                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button class="btn btn-success" type="submit">Confirm renewal</button>
+                        <a class="btn btn-outline-secondary" href="{% url 'licenses:license_detail' license.pk %}">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const currentEnd = "{{ license.expiration_date|date:'Y-m-d' }}";
+    const period = document.getElementById("id_new_validity_period");
+    const start = document.getElementById("id_renewal_date");
+    const years = document.getElementById("id_years");
+    const end = document.getElementById("id_new_expiration_date");
+
+    function updateTerms(recalculate) {
+        const multi = period.value === "MULTI_YEAR_SUBSCRIPTION";
+        const perpetual = period.value === "PERPETUAL";
+        document.getElementById("row_years").hidden = !multi;
+        years.disabled = !multi;
+        years.required = multi;
+        if (multi && recalculate && !years.value) years.value = "2";
+        document.getElementById("row_new_expiration_date").hidden = perpetual;
+        end.disabled = perpetual;
+        if (perpetual) end.value = "";
+        if (!recalculate || perpetual || !start.value || (multi && !years.validity.valid)) return;
+        const base = start.value > currentEnd ? start.value : currentEnd;
+        const date = new Date(base + "T00:00:00Z");
+        if (period.value === "TRIAL") {
+            date.setUTCDate(date.getUTCDate() + 30);
+        } else {
+            const months = multi ? 12 * Number(years.value) : period.value === "MONTHLY_SUBSCRIPTION" ? 1 : 12;
+            const day = date.getUTCDate();
+            date.setUTCMonth(date.getUTCMonth() + months + 1, 0);
+            date.setUTCDate(Math.min(day, date.getUTCDate()));
+        }
+        end.value = date.getUTCFullYear() > 9999 ? "" : date.toISOString().slice(0, 10);
+    }
+
+    [start, period, years].forEach(field => field.addEventListener("change", () => updateTerms(true)));
+    updateTerms(false);
+</script>
+{% endblock %}

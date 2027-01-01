@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.urls import reverse
 
+from apps.licenses.panels import license_panel
 from core.decorators import admin_required
 from django.db import transaction
 from django.db.models import Q
@@ -266,7 +267,7 @@ def employee_create(request):
 
 @login_required
 def employee_detail(request, pk):
-    """Display the details of a selected employee."""
+    """Display the employee profile and directly assigned software licenses."""
 
     employee = get_object_or_404(Employee, pk=pk)
 
@@ -275,6 +276,7 @@ def employee_detail(request, pk):
         "employees/employee_detail.html",
         {
             "employee": employee,
+            "panel": license_panel(request.user, employee),
         },
     )
 

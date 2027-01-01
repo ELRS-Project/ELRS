@@ -1,0 +1,75 @@
+<div class="col-12">
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">Assigned licenses</h5>
+        </div>
+        {% if request.user.is_it_manager %}
+            <div class="card-body border-bottom">
+                {% if not panel.active %}
+                    <p class="text-muted mb-0">Only active employees and equipment can receive new licenses.</p>
+                {% elif panel.choices %}
+                    <form method="post" action="{% url 'licenses:target_assign' panel.kind panel.pk %}"
+                          class="row g-2 align-items-end">
+                        {% csrf_token %}
+                        <div class="col-md">
+                            <label for="license_id" class="form-label">Available licenses</label>
+                            <select class="form-select searchable-select" id="license_id" name="license_id" required>
+                                <option value="">Select a license</option>
+                                {% for license in panel.choices %}
+                                    <option value="{{ license.pk }}">
+                                        #{{ license.pk }} · {{ license.name }}{% if license.vendor %} · {{ license.vendor }}{% endif %}
+                                        · {{ license.get_license_type_display }} · {{ license.available_seats }} {{ license.unit_label }} free
+                                        · {{ license.expiration_date|date:"Y-m-d"|default:"Perpetual" }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-auto">
+                            <button type="submit" class="btn btn-primary">Assign license</button>
+                        </div>
+                    </form>
+                {% else %}
+                    <p class="text-muted mb-0">No additional licenses with free seats are available.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+        {% if panel.assignments %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Software</th><th>Vendor</th><th>License type</th><th>Validity period</th>
+                            <th>Assigned on</th><th>Expires</th><th>Status</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for assignment in panel.assignments %}
+                            {% with license=assignment.license %}
+                                <tr>
+                                    <td>{{ license.name }}</td>
+                                    <td>{{ license.vendor|default:"—" }}</td>
+                                    <td>{{ license.get_license_type_display|default:"Unspecified" }} ({{ assignment.units }})</td>
+                                    <td>{{ license.get_validity_period_display|default:"Unspecified" }}</td>
+                                    <td>{{ assignment.assigned_at|date:"Y-m-d" }}</td>
+                                    <td>{{ license.expiration_date|date:"Y-m-d"|default:"Perpetual" }}</td>
+                                    <td>{% include "licenses/components/license_status.html" with today=panel.today %}</td>
+                                    <td class="text-center text-nowrap">
+                                        <a href="{% url 'licenses:license_detail' license.pk %}"
+                                           class="btn btn-sm btn-outline-primary">Details</a>
+                                        {% if request.user.is_it_manager %}
+                                            <a href="{% url 'licenses:target_release' panel.kind panel.pk assignment.pk %}"
+                                               class="btn btn-sm btn-outline-danger">Release</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endwith %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="card-body text-muted mb-0">No licenses assigned.</p>
+        {% endif %}
+    </div>
+</div>

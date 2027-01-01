@@ -6,6 +6,7 @@ from django.db.models import ProtectedError
 from django.contrib.auth.decorators import login_required
 from django.urls import reverse
 
+from apps.licenses.panels import license_panel
 from .forms import AssetCategoryForm, AssetForm
 
 from .models import AssetCategory, Asset
@@ -354,7 +355,7 @@ def asset_create(request):
 
 @login_required
 def asset_detail(request, pk):
-    """Display details of a specific asset."""
+    """Display equipment details and directly assigned software licenses."""
     asset = get_object_or_404(
         Asset.objects.select_related("category"),
         pk=pk,
@@ -363,7 +364,7 @@ def asset_detail(request, pk):
     return render(
         request,
         "assets/asset_detail.html",
-        {"asset": asset},
+        {"asset": asset, "panel": license_panel(request.user, asset)},
     )
 
 @it_management_required
