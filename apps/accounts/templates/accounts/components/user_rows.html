@@ -2,7 +2,11 @@
 {% for u in users %}
 <tr>
     <td class="fw-semibold">
-        {{ u.username }}
+        {% if u.role == "IT_MANAGER" and u.is_active %}
+            <a href="{% url 'employees:employee_list' %}?manager={{ u.pk }}" title="View managed employees">{{ u.username }}</a>
+        {% else %}
+            {{ u.username }}
+        {% endif %}
         {% if u.is_superuser %}
             <span class="badge bg-danger ms-1">Superuser</span>
         {% endif %}

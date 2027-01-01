@@ -3,6 +3,7 @@ from django.utils import timezone
 
 from apps.assets.models import Asset
 from .models import License
+from .permissions import can_manage_assignment
 
 
 def license_panel(user, target):
@@ -12,7 +13,8 @@ def license_panel(user, target):
     active = target.status == Asset.Status.ACTIVE if is_asset else target.is_active
     assignments = target.license_assignments.select_related("license")
     choices = License.objects.none()
-    if user.is_it_manager and active:
+    can_manage = can_manage_assignment(user, None if is_asset else target)
+    if can_manage and active:
         candidates = (
             License.with_usage()
             .filter(purchase_date__lte=today, usage_count__lt=F("seat_limit"))
@@ -29,6 +31,7 @@ def license_panel(user, target):
         "kind": "asset" if is_asset else "employee",
         "pk": target.pk,
         "active": active,
+        "can_manage": can_manage,
         "assignments": assignments,
         "choices": choices,
         "today": today,

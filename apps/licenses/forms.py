@@ -307,14 +307,15 @@ class LicenseAssignmentForm(forms.Form):
         widget=forms.TextInput(attrs={"class": "form-control", "list": "offices"}),
     )
 
-    def __init__(self, license, *args, **kwargs):
+    def __init__(self, license, *args, employee_choices=None, **kwargs):
         """Offer active employees and equipment without this license."""
         super().__init__(*args, **kwargs)
         self.license = license
         for field in set(self.fields) - set(license.target_fields):
             del self.fields[field]
         if "employees" in self.fields:
-            self.fields["employees"].queryset = Employee.objects.filter(is_active=True).exclude(
+            employees = employee_choices if employee_choices is not None else Employee.objects.all()
+            self.fields["employees"].queryset = employees.filter(is_active=True).exclude(
                 license_assignments__license=license
             )
         if "assets" in self.fields:

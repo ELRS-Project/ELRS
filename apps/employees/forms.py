@@ -6,6 +6,16 @@ User = get_user_model()
 
 
 class EmployeeForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        """Only offer active IT managers other than the employee's own account."""
+        super().__init__(*args, **kwargs)
+        field = self.fields["it_manager"]
+        field.queryset = field.queryset.exclude(pk=self.instance.user_id).order_by("last_name", "username")
+        field.empty_label = "Unassigned"
+        field.label_from_instance = lambda manager: (
+            f"{manager.get_full_name()} ({manager.username})" if manager.get_full_name() else manager.username
+        )
+
     class Meta:
         model = Employee
         fields = [
@@ -15,6 +25,7 @@ class EmployeeForm(forms.ModelForm):
             "phone",
             "position",
             "department",
+            "it_manager",
             "employment_date",
             "is_active",
         ]
@@ -25,6 +36,7 @@ class EmployeeForm(forms.ModelForm):
             "phone": forms.TextInput(attrs={"class": "form-control"}),
             "position": forms.TextInput(attrs={"class": "form-control"}),
             "department": forms.TextInput(attrs={"class": "form-control"}),
+            "it_manager": forms.Select(attrs={"class": "form-select searchable-select"}),
             "employment_date": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
             "is_active": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }

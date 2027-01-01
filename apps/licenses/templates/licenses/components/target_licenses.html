@@ -3,7 +3,7 @@
         <div class="card-header bg-white py-3">
             <h5 class="mb-0">Assigned licenses</h5>
         </div>
-        {% if request.user.is_it_manager %}
+        {% if panel.can_manage %}
             <div class="card-body border-bottom">
                 {% if not panel.active %}
                     <p class="text-muted mb-0">Only active employees and equipment can receive new licenses.</p>
@@ -57,7 +57,7 @@
                                     <td class="text-center text-nowrap">
                                         <a href="{% url 'licenses:license_detail' license.pk %}"
                                            class="btn btn-sm btn-outline-primary">Details</a>
-                                        {% if request.user.is_it_manager %}
+                                        {% if panel.can_manage %}
                                             <a href="{% url 'licenses:target_release' panel.kind panel.pk assignment.pk %}"
                                                class="btn btn-sm btn-outline-danger">Release</a>
                                         {% endif %}

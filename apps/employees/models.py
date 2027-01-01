@@ -1,8 +1,20 @@
 from django.conf import settings
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 
 
 class Employee(models.Model):
+    it_manager = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="managed_employees",
+        limit_choices_to={"role": "IT_MANAGER", "is_active": True},
+        verbose_name="IT Manager",
+    )
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -71,3 +83,12 @@ class Employee(models.Model):
         verbose_name = "Employee"
         verbose_name_plural = "Employees"
         ordering = ["last_name", "first_name"]
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL)
+def clear_ineligible_manager(sender, instance, created, raw, update_fields, **kwargs):
+    """Keep staff unassigned when their manager leaves IT or is deactivated."""
+    if raw or created or (update_fields and not {"role", "is_active"}.intersection(update_fields)):
+        return
+    if not instance.is_active or instance.role != sender.Role.IT_MANAGER:
+        Employee.objects.filter(it_manager=instance).update(it_manager=None)
