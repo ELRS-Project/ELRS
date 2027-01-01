@@ -45,7 +45,22 @@ def _generate_username(employee):
 def employee_list(request):
     """Display a searchable, filterable and paginated employee list."""
 
-    employees = Employee.objects.all()
+    employees = Employee.objects.select_related("it_manager")
+    if not request.user.is_it_manager:
+        employees = employees.filter(user=request.user)
+    managers = User.objects.filter(role=User.Role.IT_MANAGER, is_active=True).order_by("last_name", "username")
+    manager = request.GET.get("manager", "") if request.user.is_it_manager else ""
+    selected_manager = None
+    if manager == "mine":
+        employees = employees.filter(it_manager=request.user)
+    elif manager == "unassigned":
+        employees = employees.filter(it_manager__isnull=True)
+    elif manager:
+        if manager.isascii() and manager.isdecimal() and len(manager) <= 19 and int(manager) < 2**63:
+            selected_manager = get_object_or_404(managers, pk=int(manager))
+            employees = employees.filter(it_manager=selected_manager)
+        else:
+            employees = employees.none()
 
     # Read filter parameters
     search_query = request.GET.get("search", "").strip()
@@ -74,6 +89,7 @@ def employee_list(request):
         "email": "email",
         "position": "position",
         "department": "department",
+        "it_manager": ("it_manager__last_name", "it_manager__username"),
         "status": "is_active",
     }
 
@@ -111,17 +127,23 @@ def employee_list(request):
             "label": "Email",
             "sort_key": "email",
             "sortable": True,
-            "width": "22%",
+            "width": "17%",
         },
         {
             "label": "Position",
             "sort_key": "position",
             "sortable": True,
-            "width": "17%",
+            "width": "14%",
         },
         {
             "label": "Department",
             "sort_key": "department",
+            "sortable": True,
+            "width": "13%",
+        },
+        {
+            "label": "IT Manager",
+            "sort_key": "it_manager",
             "sortable": True,
             "width": "17%",
         },
@@ -129,7 +151,7 @@ def employee_list(request):
             "label": "Status",
             "sort_key": "status",
             "sortable": True,
-            "width": "14%",
+            "width": "11%",
         },
         {
             "label": "Actions",
@@ -167,7 +189,7 @@ def employee_list(request):
     page_obj = paginator.get_page(page_number)
 
     departments = (
-        Employee.objects
+        (Employee.objects.all() if request.user.is_it_manager else Employee.objects.filter(user=request.user))
         .values_list("department", flat=True)
         .distinct()
         .order_by("department")
@@ -182,13 +204,19 @@ def employee_list(request):
         # Module-specific data
         "page_obj": page_obj,
         "departments": departments,
+        "managers": managers,
+        "selected_manager": manager,
         "search_query": search_query,
         "selected_department": department,
         "selected_status": status,
 
         # Page header configuration
-        "page_title": "Employees",
-        "page_description": "Manage company employees",
+        "page_title": "My employees" if manager == "mine" else "Employees",
+        "page_description": (
+            f"IT Manager · {selected_manager.get_full_name() or selected_manager.username} · "
+            f"{selected_manager.email or selected_manager.username}"
+            if selected_manager else "Company employees"
+        ),
         "page_action_url": (
             reverse("employees:employee_create")
             if request.user.is_admin else None
@@ -270,7 +298,10 @@ def employee_create(request):
 def employee_detail(request, pk):
     """Display the employee profile and directly assigned software licenses."""
 
-    employee = get_object_or_404(Employee, pk=pk)
+    profiles = Employee.objects.select_related("user", "it_manager")
+    if not request.user.is_it_manager:
+        profiles = profiles.filter(user=request.user)
+    employee = get_object_or_404(profiles, pk=pk)
 
     active_assignments = (
         AssetAssignment.objects
@@ -329,6 +360,7 @@ def employee_edit(request, pk):
     )
 
 
+@admin_required
 def employee_grant_access(request, pk):
     """Link an existing unassigned user account or create a new one for an employee."""
 
@@ -338,8 +370,9 @@ def employee_grant_access(request, pk):
         messages.warning(request, "This employee already has a linked user account.")
         return redirect("employees:employee_detail", pk=employee.pk)
 
+    form = EmployeeGrantAccessForm(request.POST if request.method == "POST" else None)
+    form.fields["existing_user"].queryset = form.fields["existing_user"].queryset.exclude(pk=employee.it_manager_id)
     if request.method == "POST":
-        form = EmployeeGrantAccessForm(request.POST)
 
         if form.is_valid():
             with transaction.atomic():
@@ -385,9 +418,6 @@ def employee_grant_access(request, pk):
                 f"System account '{user.username}' granted to {employee}.",
             )
             return redirect("accounts:user_temp_password", pk=user.pk)
-    else:
-        form = EmployeeGrantAccessForm()
-
     return render(
         request,
         "employees/employee_grant_access.html",

@@ -201,9 +201,13 @@ class Command(BaseCommand):
             role=User.Role.EMPLOYEE,
         ).order_by("username")
 
+        managers = list(User.objects.filter(
+            username__in=["manager01", "manager02"], role=User.Role.IT_MANAGER, is_active=True,
+        ).order_by("username"))
         for index, user in enumerate(employee_users):
             Employee.objects.create(
                 user=user,
+                it_manager=managers[index % len(managers)],
                 first_name=user.first_name,
                 last_name=user.last_name,
                 email=user.email,
@@ -239,6 +243,7 @@ class Command(BaseCommand):
         ):
             Employee.objects.create(
                 user=None,
+                it_manager=managers[index % len(managers)] if index < 11 else None,
                 first_name=first_name,
                 last_name=last_name,
                 email=f"{first_name.lower()}.{last_name.lower()}@example.com",

@@ -53,7 +53,7 @@ class CustomPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
     Skips old_password verification when must_change_password is active.
     """
     template_name = 'authentication/password_change.html'
-    success_url = reverse_lazy('accounts:dashboard')
+    success_url = reverse_lazy('dashboard:home')
 
     def get_form_class(self):
         if self.request.user.must_change_password:

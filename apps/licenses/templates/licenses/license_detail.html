@@ -92,7 +92,12 @@
                             <tr>
                                 {% if assignment.employee_id %}
                                     <td>Employee</td>
-                                    <td><a href="{% url 'employees:employee_detail' assignment.employee_id %}">{{ assignment.employee }} (#{{ assignment.employee_id }})</a></td>
+                                    <td>
+                                        <a href="{% url 'employees:employee_detail' assignment.employee_id %}">{{ assignment.employee }} (#{{ assignment.employee_id }})</a>
+                                        <small class="d-block text-muted">
+                                            IT Manager · {% if assignment.employee.it_manager %}{{ assignment.employee.it_manager.get_full_name|default:assignment.employee.it_manager.username }}{% else %}Unassigned{% endif %}
+                                        </small>
+                                    </td>
                                 {% elif assignment.asset_id %}
                                     <td>Equipment</td>
                                     <td><a href="{% url 'assets:asset_detail' assignment.asset_id %}">{{ assignment.asset }}</a></td>
@@ -108,8 +113,12 @@
                                 </td>
                                 <td>{{ assignment.assigned_at|date:"Y-m-d" }}</td>
                                 <td>
-                                    <a href="{% url 'licenses:license_release' license.pk assignment.pk %}"
-                                       class="btn btn-sm btn-outline-danger">Release</a>
+                                    {% if assignment.can_release %}
+                                        <a href="{% url 'licenses:license_release' license.pk assignment.pk %}"
+                                           class="btn btn-sm btn-outline-danger">Release</a>
+                                    {% else %}
+                                        <span class="text-muted">View only</span>
+                                    {% endif %}
                                 </td>
                             </tr>
                         {% empty %}

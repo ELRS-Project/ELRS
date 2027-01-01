@@ -1,4 +1,21 @@
 {% if profile %}
+    <section class="surface h-auto mb-3 d-flex align-items-center gap-3 flex-wrap">
+        {% include "dashboard/icon.html" with icon="people" %}
+        <div>
+            <h2>My IT Manager</h2>
+            {% with manager=profile.it_manager %}
+                {% if manager %}
+                    <div class="mt-1">{{ manager.get_full_name|default:manager.username }}</div>
+                    <small>{{ manager.email }}{% if manager.employee_profile.phone %} · {{ manager.employee_profile.phone }}{% endif %}</small>
+                {% else %}
+                    <small>No IT manager assigned. Contact your administrator.</small>
+                {% endif %}
+            {% endwith %}
+        </div>
+        {% if profile.it_manager.email %}
+            <a class="btn btn-sm btn-outline-primary ms-auto" href="mailto:{{ profile.it_manager.email }}">Contact IT Manager</a>
+        {% endif %}
+    </section>
     <div class="row g-3 mb-3">
         <div class="col-6 col-lg-3">
             <a class="surface metric device" href="#my-equipment">

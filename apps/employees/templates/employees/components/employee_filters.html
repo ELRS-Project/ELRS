@@ -1,7 +1,7 @@
 
 <div class="row g-3 align-items-end">
 
-    <div class="col-md-5">
+    <div class="col-md-6 col-xl-3">
         <label for="search" class="form-label">Search employees</label>
         <input
             type="text"
@@ -13,7 +13,7 @@
         >
     </div>
 
-    <div class="col-md-3">
+    <div class="col-md-6 col-xl-2">
         <label for="department" class="form-label">Department</label>
 
         <select id="department"
@@ -34,7 +34,24 @@
         </select>
     </div>
 
-    <div class="col-md-2">
+    {% if request.user.is_it_manager %}
+        <div class="col-md-5 col-xl-3">
+            <label for="manager" class="form-label">IT Manager</label>
+            <select id="manager" name="manager" class="form-select searchable-select">
+                <option value="">All employees</option>
+                {% if not request.user.is_admin %}
+                    <option value="mine" {% if selected_manager == "mine" %}selected{% endif %}>My employees</option>
+                {% endif %}
+                <option value="unassigned" {% if selected_manager == "unassigned" %}selected{% endif %}>Unassigned</option>
+                {% for manager in managers %}
+                    <option value="{{ manager.pk }}" {% if selected_manager == manager.pk|stringformat:"s" %}selected{% endif %}>
+                        {{ manager.get_full_name|default:manager.username }} ({{ manager.username }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+    {% endif %}
+    <div class="col-md-3 col-xl-2">
         <label for="status" class="form-label">Status</label>
 
         <select id="status" name="status" class="form-select">
@@ -44,7 +61,7 @@
         </select>
     </div>
 
-    <div class="col-md-2 d-flex gap-2">
+    <div class="col-md-4 col-xl-2 d-flex gap-2">
         <button type="submit" class="btn btn-primary flex-grow-1">
             Filter
         </button>

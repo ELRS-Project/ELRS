@@ -77,6 +77,18 @@
                     <dt class="col-sm-5 text-muted">Department</dt>
                     <dd class="col-sm-7">{{ employee.department|default:"—" }}</dd>
 
+                    <dt class="col-sm-5 text-muted">IT Manager</dt>
+                    <dd class="col-sm-7">
+                        {% if employee.it_manager %}
+                            {{ employee.it_manager.get_full_name|default:employee.it_manager.username }}
+                            {% if employee.it_manager.email %}
+                                <br><a href="mailto:{{ employee.it_manager.email }}">{{ employee.it_manager.email }}</a>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-warning text-dark">Unassigned</span>
+                        {% endif %}
+                    </dd>
+
                     <dt class="col-sm-5 text-muted">Employment date</dt>
                     <dd class="col-sm-7">{{ employee.employment_date|date:"d.m.Y"|default:"—" }}</dd>
 
@@ -209,6 +221,13 @@
     </div>
 
     {% include "licenses/components/target_licenses.html" %}
+    {% if request.user.is_it_manager and employee.user.role == "IT_MANAGER" and employee.user.is_active %}
+        <div class="col-12">
+            <a class="btn btn-outline-primary" href="{% url 'employees:employee_list' %}?manager={{ employee.user_id }}">
+                Managed employees ({{ employee.user.managed_employees.count }})
+            </a>
+        </div>
+    {% endif %}
 </div>
 
 <!-- Navigation -->

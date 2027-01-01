@@ -37,7 +37,19 @@
         {% endif %}
     </header>
     {% if user.is_it_manager %}
-        {% include "dashboard/management.html" %}
+        {% if not user.is_admin %}
+            <nav class="btn-group mb-3" aria-label="Dashboard scope">
+                <a class="btn btn-outline-primary {% if my_resources %}active{% endif %}"
+                   href="{% url 'dashboard:home' %}" {% if my_resources %}aria-current="page"{% endif %}>My resources</a>
+                <a class="btn btn-outline-primary {% if not my_resources %}active{% endif %}"
+                   href="?scope=company" {% if not my_resources %}aria-current="page"{% endif %}>Company overview</a>
+            </nav>
+        {% endif %}
+        {% if my_resources %}
+            {% include "dashboard/manager.html" %}
+        {% else %}
+            {% include "dashboard/management.html" %}
+        {% endif %}
     {% else %}
         {% include "dashboard/personal.html" %}
     {% endif %}

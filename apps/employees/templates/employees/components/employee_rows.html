@@ -10,6 +10,13 @@
         <td>{{ employee.position|default:"—" }}</td>
 
         <td>{{ employee.department|default:"—" }}</td>
+        <td>
+            {% if employee.it_manager %}
+                {{ employee.it_manager.get_full_name|default:employee.it_manager.username }}
+            {% else %}
+                <span class="badge bg-warning text-dark">Unassigned</span>
+            {% endif %}
+        </td>
 
         <td>
             {% if employee.is_active %}
