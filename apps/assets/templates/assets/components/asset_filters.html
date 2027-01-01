@@ -1,6 +1,6 @@
 
 <div class="row g-3">
-    <div class="col-md-5">
+    <div class="col-md-6 col-xl-3">
         <label for="id_q" class="form-label">Search</label>
         <input
             type="text"
@@ -12,7 +12,7 @@
         >
     </div>
 
-    <div class="col-md-3">
+    <div class="col-md-6 col-xl-3">
         <label for="id_category" class="form-label">Category</label>
         <select name="category" id="id_category" class="form-select searchable-select">
             <option value="">All categories</option>
@@ -28,7 +28,7 @@
         </select>
     </div>
 
-    <div class="col-md-2">
+    <div class="col-md-4 col-xl-2">
         <label for="id_status" class="form-label">Status</label>
         <select name="status" id="id_status" class="form-select">
             <option value="">All statuses</option>
@@ -43,7 +43,15 @@
         </select>
     </div>
 
-    <div class="col-md-2 d-flex align-items-end">
+    <div class="col-md-4 col-xl-2">
+        <label for="id_review" class="form-label">Review</label>
+        <select id="id_review" name="review" class="form-select">
+            <option value="">All equipment</option>
+            <option value="warranty" {% if selected_review == "warranty" %}selected{% endif %}>Warranty ends in 30 days or less</option>
+            <option value="serial" {% if selected_review == "serial" %}selected{% endif %}>No serial number</option>
+        </select>
+    </div>
+    <div class="col-md-4 col-xl-2 d-flex align-items-end">
         <div class="d-flex gap-2 w-100">
             <button type="submit" class="btn btn-primary flex-grow-1">
                 Filter

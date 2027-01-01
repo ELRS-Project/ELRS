@@ -1,0 +1,51 @@
+<section class="surface">
+    <div class="cap">
+        <h2>Equipment</h2>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Equipment breakdown">
+            <button type="button" class="btn btn-outline-primary active" aria-pressed="true" data-chart="status-panel">Status</button>
+            <button type="button" class="btn btn-outline-primary" aria-pressed="false" data-chart="category-panel">Categories</button>
+        </div>
+    </div>
+    <div id="status-panel" class="chart-body">
+        {% if asset_total %}
+            <div class="ring">
+                <svg viewBox="0 0 120 120" aria-label="Equipment by status">
+                    {% for segment in asset_segments %}
+                        {% if segment.count %}
+                            <a href="{% url 'assets:asset_list' %}?status={{ segment.status }}" aria-label="{{ segment.label }}: {{ segment.count }}">
+                                <title>{{ segment.label }} · {{ segment.count }}</title>
+                                <circle class="seg-{{ segment.status }}" cx="60" cy="60" r="50" pathLength="100" fill="none" stroke="currentColor"
+                                        stroke-dasharray="{{ segment.size }} 100" stroke-dashoffset="{{ segment.offset }}" transform="rotate(-90 60 60)" />
+                            </a>
+                        {% endif %}
+                    {% endfor %}
+                </svg>
+                <div class="ring-label"><strong>{{ asset_total }}</strong><span>Assets</span></div>
+            </div>
+            <div class="legend">
+                {% for segment in asset_segments %}
+                    <a class="line" href="{% url 'assets:asset_list' %}?status={{ segment.status }}">
+                        <i class="dot seg-{{ segment.status }}"></i>{{ segment.label }}<strong class="ms-auto">{{ segment.count }}</strong>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="empty">No equipment registered.</p>
+        {% endif %}
+    </div>
+    <div id="category-panel" hidden>
+        <p class="subtle">Top-level categories include equipment in all subcategories.</p>
+        {% include "dashboard/bars.html" with groups=categories %}
+    </div>
+</section>
+<script>
+    const chartButtons = document.querySelectorAll(".overview [data-chart]");
+    chartButtons.forEach(button => button.addEventListener("click", () => {
+        chartButtons.forEach(tab => {
+            const active = tab === button;
+            document.getElementById(tab.dataset.chart).hidden = !active;
+            tab.classList.toggle("active", active);
+            tab.setAttribute("aria-pressed", String(active));
+        });
+    }));
+</script>

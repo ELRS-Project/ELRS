@@ -48,6 +48,13 @@ def license_list(request):
         licenses = licenses.filter(usage_count=F("seat_limit"))
     elif usage == "free":
         licenses = licenses.filter(usage_count__lt=F("seat_limit"))
+    elif usage == "used":
+        licenses = licenses.filter(usage_count__gt=0)
+    elif usage == "unused":
+        licenses = licenses.filter(usage_count=0)
+    elif usage == "inactive" and request.user.is_it_manager:
+        inactive = LicenseAssignment.objects.filter(employee__is_active=False).order_by().values("license_id")
+        licenses = licenses.filter(pk__in=inactive)
 
     sort_options = {
         "name": "Software",

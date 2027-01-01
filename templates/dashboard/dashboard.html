@@ -1,41 +1,45 @@
 {% extends 'base.html' %}
-
+{% load static %}
 {% block title %}Dashboard - ELRS{% endblock %}
-
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'dashboard/overview.css' %}">
+{% endblock %}
 {% block content %}
-<div class="p-4 bg-white rounded shadow-sm">
-    <h2>Welcome in ELRS system, {{ user.username }}!</h2>
-    <p class="text-muted">Your role: <strong>{{ user.get_role_display }}</strong></p>
-    <hr>
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="mb-0">License deadlines</h4>
-        <a href="{% url 'licenses:license_list' %}">All licenses</a>
-    </div>
-    <div class="row g-3">
-        <div class="col-md-4">
-            <a class="card card-body h-100 text-decoration-none text-dark border-start border-4 border-danger"
-               href="{% url 'licenses:license_list' %}?status=expired">
-                <span>Expired</span>
-                <strong class="fs-2">{{ deadlines.expired }}</strong>
-                <span class="text-muted small">Past the expiration date</span>
-            </a>
+<div class="overview pb-5">
+    <header class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+        <div>
+            <div class="eyebrow mb-1">Dashboard &nbsp; / &nbsp; {{ user.get_role_display }}</div>
+            <h1 class="h3 fw-bold mb-1">Welcome back, {{ user.first_name|default:user.username }}</h1>
+            <div class="subtle">{{ today|date:"l, j F Y" }}{% if profile %} · {{ profile.department }} · {{ profile.position }}{% endif %}</div>
         </div>
-        <div class="col-md-4">
-            <a class="card card-body h-100 text-decoration-none text-dark border-start border-4"
-               style="border-color: #fd9843 !important" href="{% url 'licenses:license_list' %}?status=critical">
-                <span>Expiring critically</span>
-                <strong class="fs-2">{{ deadlines.critical }}</strong>
-                <span class="text-muted small">Today through the next 7 days</span>
-            </a>
-        </div>
-        <div class="col-md-4">
-            <a class="card card-body h-100 text-decoration-none text-dark border-start border-4 border-warning"
-               href="{% url 'licenses:license_list' %}?status=soon">
-                <span>Expiring soon</span>
-                <strong class="fs-2">{{ deadlines.soon }}</strong>
-                <span class="text-muted small">In 8–30 days</span>
-            </a>
-        </div>
-    </div>
+        {% if user.is_it_manager %}
+            <div class="d-flex gap-2 flex-wrap">
+                <a class="btn btn-primary" href="{% url 'assets:asset_create' %}">+ Add equipment</a>
+                <div class="dropdown">
+                    <button class="btn btn-light border bg-white dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">Quick actions</button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><a class="dropdown-item" href="{% url 'assets:category_create' %}">Add category</a></li>
+                        <li><a class="dropdown-item" href="{% url 'licenses:license_list' %}">Manage licenses</a></li>
+                        {% if user.is_admin %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'employees:employee_create' %}">Add employee</a></li>
+                            <li><a class="dropdown-item" href="{% url 'licenses:license_create' %}">Add license</a></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:user_create' %}">Add user</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+        {% else %}
+            <div class="d-flex flex-wrap gap-2">
+                {% if profile %}<a class="btn btn-primary" href="{% url 'employees:employee_detail' profile.pk %}">My profile</a>{% endif %}
+                <a class="btn btn-outline-secondary" href="{% url 'accounts:password_change' %}">Change password</a>
+            </div>
+        {% endif %}
+    </header>
+    {% if user.is_it_manager %}
+        {% include "dashboard/management.html" %}
+    {% else %}
+        {% include "dashboard/personal.html" %}
+    {% endif %}
 </div>
 {% endblock %}
