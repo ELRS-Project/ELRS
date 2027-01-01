@@ -1,7 +1,7 @@
 {% if not request.user.is_authenticated or not request.user.must_change_password %}
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
     <div class="container">
-        <a class="navbar-brand fw-bold" href="{% url 'accounts:dashboard' %}">ELRS</a>
+        <a class="navbar-brand fw-bold" href="{% url 'dashboard:home' %}">ELRS</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
             <span class="navbar-toggler-icon"></span>
         </button>
@@ -9,7 +9,7 @@
         <div class="collapse navbar-collapse" id="mainNavbar">
             {% if request.user.is_authenticated %}
                 <ul class="navbar-nav me-auto">
-                    <li class="nav-item"><a class="nav-link" href="{% url 'accounts:dashboard' %}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'dashboard:home' %}">Dashboard</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'employees:employee_list' %}">Employees</a></li>
                     {% if request.user.is_admin %}
                         <li class="nav-item"><a class="nav-link" href="{% url 'accounts:user_list' %}">Users</a></li>

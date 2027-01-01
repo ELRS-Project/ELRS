@@ -17,7 +17,7 @@ class DashboardTests(TestCase):
 
     def setUp(self):
         """Create users for the three dashboard variants."""
-        self.url = reverse("accounts:dashboard")
+        self.url = reverse("dashboard:home")
         self.today = timezone.localdate()
         self.admin = User.objects.create_user(username="admin-dash", role=User.Role.ADMIN)
         self.manager = User.objects.create_user(username="manager-dash", role=User.Role.IT_MANAGER)

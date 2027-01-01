@@ -6,7 +6,7 @@ from apps.accounts.models import User
 @pytest.mark.django_db
 def test_dashboard_redirects_anonymous_user(client):
     """Ensure unauthenticated users are redirected to the login page."""
-    response = client.get(reverse('accounts:dashboard'))
+    response = client.get(reverse('dashboard:home'))
     assert response.status_code == 302
     assert reverse('accounts:login') in response.url
 
@@ -34,7 +34,7 @@ def test_login_success(client):
     User.objects.create_user(username='janek', password='SecretPassword1!')
     response = client.post(reverse('accounts:login'), {'username': 'janek', 'password': 'SecretPassword1!'})
     assert response.status_code == 302
-    assert response.url == reverse('accounts:dashboard')
+    assert response.url == reverse('dashboard:home')
 
 
 @pytest.mark.django_db
