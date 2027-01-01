@@ -3,6 +3,7 @@ from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
+from django.core.paginator import Paginator
 from django.db.models import Count, F, FloatField, Q
 from django.db.models.functions import Cast
 from django.urls import reverse
@@ -29,7 +30,7 @@ def equipment_overview(counts):
 
 def employee_overview(user, today):
     """Keep personal assignments separate from the company equipment catalog."""
-    profile = Employee.objects.filter(user=user).first()
+    profile = Employee.objects.select_related("it_manager__employee_profile").filter(user=user).first()
     rows = []
     equipment = []
     if profile:
@@ -51,6 +52,52 @@ def employee_overview(user, today):
         "personal_expiring": sum(today <= day <= window_end for day in dates),
         "personal_expired": sum(day < today for day in dates),
     }
+
+
+def manager_overview(user, today, params):
+    """Count direct employee assignments, keeping shared assets out of personal totals."""
+    staff = user.managed_employees.all()
+    assignments = LicenseAssignment.objects.filter(employee__it_manager=user)
+    filters = License.status_filters(today)
+    expired = Q(license_id__in=License.objects.filter(filters["expired"]).values("pk"))
+    expiring = Q(license_id__in=License.objects.filter(filters["critical"] | filters["soon"]).values("pk"))
+    inactive = Q(employee__is_active=False)
+    totals = assignments.aggregate(
+        total=Count("pk"), expired=Count("pk", filter=expired),
+        expiring=Count("pk", filter=expiring), inactive=Count("pk", filter=inactive),
+    )
+    reviews = {"expired": expired, "expiring": expiring, "inactive": inactive}
+    review = params.get("review", "")
+    if review in reviews:
+        assignments = assignments.filter(reviews[review])
+    else:
+        review = ""
+    assignments = assignments.select_related("employee", "license").order_by(
+        F("license__expiration_date").asc(nulls_last=True), "license__name", "pk",
+    )
+    return {
+        "my_resources": True,
+        "staff_counts": staff.aggregate(total=Count("pk"), active=Count("pk", filter=Q(is_active=True))),
+        "my_employees": staff.annotate(licenses=Count("license_assignments")).order_by(
+            "last_name", "first_name", "pk",
+        )[:8],
+        "assignment_totals": totals,
+        "review": review,
+        "assignment_page": Paginator(assignments, 10).get_page(params.get("page")),
+    }
+
+
+def manager_summary():
+    """Include managers without staff and count employees independently of license rows."""
+    User = get_user_model()
+    managers = User.objects.filter(role=User.Role.IT_MANAGER, is_active=True).annotate(
+        staff_count=Count("managed_employees", distinct=True),
+        license_count=Count("managed_employees__license_assignments"),
+    ).order_by("-staff_count", "last_name", "username")
+    unassigned = Employee.objects.filter(it_manager__isnull=True).aggregate(
+        staff_count=Count("pk", distinct=True), license_count=Count("license_assignments"),
+    )
+    return {"it_managers": managers, "unassigned": unassigned}
 
 
 def category_breakdown():

@@ -1,0 +1,89 @@
+<div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+        <a class="surface metric" href="{% url 'employees:employee_list' %}?manager=mine">
+            <div class="d-flex align-items-center justify-content-between fw-semibold">My employees {% include "dashboard/icon.html" with icon="people" %}</div>
+            <strong class="metric-number">{{ staff_counts.total }}</strong>
+            <span class="subtle">{{ staff_counts.active }} active →</span>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="surface metric key" href="{% url 'accounts:dashboard' %}#assignments">
+            <div class="d-flex align-items-center justify-content-between fw-semibold">License assignments {% include "dashboard/icon.html" with icon="key" %}</div>
+            <strong class="metric-number">{{ assignment_totals.total }}</strong>
+            <span class="subtle">Directly assigned to staff →</span>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="surface metric" href="?review=expiring#assignments">
+            <span class="fw-semibold">Expiring soon</span>
+            <strong class="metric-number text-urgent">{{ assignment_totals.expiring }}</strong>
+            <span class="subtle">Within 30 days, including today →</span>
+        </a>
+    </div>
+    <div class="col-6 col-lg-3">
+        <a class="surface metric" href="?review=expired#assignments">
+            <span class="fw-semibold">Expired</span>
+            <strong class="metric-number text-danger">{{ assignment_totals.expired }}</strong>
+            <span class="subtle">Assignments to review →</span>
+        </a>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-xl-5">
+        <section class="surface">
+            <div class="cap">
+                <h2>My employees</h2>
+                <a href="{% url 'employees:employee_list' %}?manager=mine">View all ({{ staff_counts.total }}) →</a>
+            </div>
+            {% for person in my_employees %}
+                <a class="line" href="{% url 'employees:employee_detail' person.pk %}">
+                    <div class="text-truncate">
+                        <strong>{{ person }}</strong>
+                        <small>{{ person.department }}{% if not person.is_active %} · Inactive{% endif %}</small>
+                    </div>
+                    <span class="subtle ms-auto text-nowrap">{{ person.licenses }} license{{ person.licenses|pluralize }}</span>
+                </a>
+            {% empty %}
+                <p class="empty">No employees assigned to you yet.</p>
+            {% endfor %}
+            <a class="btn btn-sm btn-outline-secondary mt-3" href="{% url 'assets:asset_list' %}">Browse company equipment</a>
+        </section>
+    </div>
+    <div class="col-xl-7">
+        <section class="surface" id="assignments">
+            <div class="cap">
+                <h2>License assignments</h2>
+                <a href="{% url 'licenses:license_list' %}">All company licenses →</a>
+            </div>
+            <nav class="d-flex flex-wrap gap-1 mb-2" aria-label="Filter employee license assignments">
+                <a class="btn btn-sm btn-outline-primary {% if not review %}active{% endif %}" href="{% url 'accounts:dashboard' %}#assignments">All</a>
+                <a class="btn btn-sm btn-outline-primary {% if review == 'expired' %}active{% endif %}" href="?review=expired#assignments">Expired</a>
+                <a class="btn btn-sm btn-outline-primary {% if review == 'expiring' %}active{% endif %}" href="?review=expiring#assignments">Expiring soon</a>
+                <a class="btn btn-sm btn-outline-primary {% if review == 'inactive' %}active{% endif %}" href="?review=inactive#assignments">Inactive staff ({{ assignment_totals.inactive }})</a>
+            </nav>
+            {% for row in assignment_page %}
+                <div class="line">
+                    <div class="text-truncate">
+                        <a class="fw-semibold" href="{% url 'licenses:license_detail' row.license_id %}">{{ row.license.name }}</a>
+                        <small><a href="{% url 'employees:employee_detail' row.employee_id %}">{{ row.employee }}</a></small>
+                    </div>
+                    <span class="subtle ms-auto text-nowrap">{{ row.license.expiration_date|date:"j M Y"|default:"—" }}</span>
+                    {% include "licenses/components/license_status.html" with license=row.license %}
+                </div>
+            {% empty %}
+                <p class="empty">No matching license assignments.</p>
+            {% endfor %}
+            {% if assignment_page.has_other_pages %}
+                <nav class="d-flex justify-content-center align-items-center gap-3 mt-3" aria-label="Assignment pages">
+                    {% if assignment_page.has_previous %}
+                        <a href="?review={{ review }}&amp;page={{ assignment_page.previous_page_number }}#assignments">Previous</a>
+                    {% endif %}
+                    <span>{{ assignment_page.number }} / {{ assignment_page.paginator.num_pages }}</span>
+                    {% if assignment_page.has_next %}
+                        <a href="?review={{ review }}&amp;page={{ assignment_page.next_page_number }}#assignments">Next</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        </section>
+    </div>
+</div>

@@ -83,7 +83,7 @@ class DashboardTests(TestCase):
         license = self.license("Soon", 3)
         for user in (self.manager, self.admin):
             self.client.force_login(user)
-            page = self.client.get(self.url)
+            page = self.client.get(self.url, {"scope": "company"})
             self.assertContains(page, reverse("assets:asset_create"))
             self.assertContains(page, reverse("licenses:license_detail", args=[license.pk]))
             for url in (
@@ -104,10 +104,36 @@ class DashboardTests(TestCase):
         future.purchase_date = self.today + timedelta(days=1)
         future.save()
         self.license("Unlimited date", limit=2).assignments.create(employee=self.employee())
-        page = self.client.get(self.url)
+        page = self.client.get(self.url, {"scope": "company"})
         self.assertEqual(page.context["deadlines"], {"expired": 1, "critical": 2, "soon": 2})
         self.assertEqual([row["days"] for row in page.context["license_dates"]], [0, 7, 8, 30])
         self.assertEqual([row["percent"] for row in page.context["utilization"]], [50])
+
+    def test_manager_dashboard_scope(self):
+        """Only show the signed-in manager's staff on the default dashboard."""
+        person = self.employee(self.user, active=False)
+        person.it_manager = self.manager
+        person.save()
+        self.license("Past", -1).assignments.create(employee=person)
+        self.license("Due", 30).assignments.create(employee=person)
+        self.license("Other license", 5).assignments.create(employee=self.employee())
+        self.client.force_login(self.manager)
+        page = self.client.get(self.url)
+        self.assertContains(page, "My resources")
+        self.assertNotContains(page, "Other license")
+        self.assertEqual(page.context["assignment_totals"], {"total": 2, "expired": 1, "expiring": 1, "inactive": 2})
+        page = self.client.get(self.url, {"review": "expired"})
+        self.assertEqual([row.license.name for row in page.context["assignment_page"]], ["Past"])
+        self.client.force_login(self.admin)
+        page = self.client.get(self.url)
+        self.assertEqual(page.context["unassigned"], {"staff_count": 1, "license_count": 1})
+        manager = page.context["it_managers"].get(pk=self.manager.pk)
+        self.assertEqual((manager.staff_count, manager.license_count), (1, 2))
+        self.client.force_login(self.user)
+        page = self.client.get(self.url, {"scope": "company"})
+        self.assertContains(page, "My IT Manager")
+        self.assertContains(page, self.manager.username)
+        self.assertNotContains(page, "Other license")
 
     def test_category_and_alert_links(self):
         """Check rollups across nested categories and compare each alert with its list."""
