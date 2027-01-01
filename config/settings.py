@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     'django_filters',
 
     'apps.accounts',
+    'apps.dashboard',
     'apps.assets',
     'apps.licenses',
     'apps.employees',

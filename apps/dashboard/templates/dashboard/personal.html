@@ -1,0 +1,89 @@
+{% if profile %}
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+            <a class="surface metric device" href="#my-equipment">
+                <div class="d-flex justify-content-between align-items-center fw-semibold">My equipment {% include "dashboard/icon.html" with icon="device" %}</div>
+                <strong class="metric-number">{{ personal_equipment|length }}</strong>
+                <div class="subtle">Currently assigned to you</div>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <section class="surface metric key">
+                <div class="d-flex justify-content-between align-items-center fw-semibold">My licenses {% include "dashboard/icon.html" with icon="key" %}</div>
+                <strong class="metric-number">{{ personal_licenses|length }}</strong>
+                <div class="subtle">Assigned directly to you</div>
+            </section>
+        </div>
+        <div class="col-6 col-lg-3">
+            <section class="surface metric">
+                <span class="fw-semibold">Expiring soon</span>
+                <strong class="metric-number text-urgent">{{ personal_expiring }}</strong>
+                <div class="subtle">Within 30 days, including today</div>
+            </section>
+        </div>
+        <div class="col-6 col-lg-3">
+            <section class="surface metric">
+                <span class="fw-semibold">Expired</span>
+                <strong class="metric-number text-danger">{{ personal_expired }}</strong>
+                <div class="subtle">Contact IT if you still need access</div>
+            </section>
+        </div>
+    </div>
+    <section id="my-equipment" class="surface mb-3">
+        <div class="cap"><h2>My equipment</h2><span class="subtle">Most recently assigned first</span></div>
+        {% if personal_equipment %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Equipment</th><th>Category</th><th>Asset tag</th><th>Assigned</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        {% for assignment in personal_equipment %}
+                            {% with asset=assignment.asset %}
+                                <tr>
+                                    <td><strong>{{ asset.manufacturer }} {{ asset.model }}</strong></td>
+                                    <td>{{ asset.category.name }}</td>
+                                    <td>{{ asset.asset_tag }}</td>
+                                    <td class="text-nowrap">{{ assignment.issued_at|date:"Y-m-d" }}</td>
+                                    <td>{{ asset.get_status_display }}</td>
+                                    <td><a class="btn btn-sm btn-outline-primary" href="{% url 'assets:asset_detail' asset.pk %}">Details</a></td>
+                                </tr>
+                            {% endwith %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="empty">You have no equipment assigned to you.</p>
+        {% endif %}
+    </section>
+    <section class="surface">
+        <div class="cap"><h2>My licenses</h2><span class="subtle">Earliest expiration first</span></div>
+        {% if personal_licenses %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Software</th><th>Type</th><th>Assigned</th><th>Expires</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        {% for row in personal_licenses %}
+                            {% with license=row.license %}
+                                <tr>
+                                    <td><strong>{{ license.name }}</strong><small>{{ license.vendor }}</small></td>
+                                    <td>{{ license.get_license_type_display|default:"—" }}</td>
+                                    <td class="text-nowrap">{{ row.assigned_at|date:"Y-m-d" }}</td>
+                                    <td class="text-nowrap">{{ license.expiration_date|date:"Y-m-d"|default:"—" }}</td>
+                                    <td>{% include "licenses/components/license_status.html" %}</td>
+                                    <td><a class="btn btn-sm btn-outline-primary" href="{% url 'licenses:license_detail' license.pk %}">Details</a></td>
+                                </tr>
+                            {% endwith %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="empty">You have no directly assigned licenses.</p>
+        {% endif %}
+    </section>
+{% else %}
+    <section class="surface">
+        <h2>Employee profile not linked</h2>
+        <p class="subtle mb-0 mt-2">Ask an administrator to link your account to your employee profile to see your equipment and licenses here.</p>
+    </section>
+{% endif %}

@@ -9,11 +9,8 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, TemplateView, ListView, UpdateView
-from django.db.models import Case, Count, IntegerField, Q, Value, When
-from django.utils import timezone
-
-from apps.licenses.models import License
+from django.views.generic import CreateView, ListView, UpdateView
+from django.db.models import Case, IntegerField, Q, Value, When
 
 from .forms import (
     AdminUserCreationForm,
@@ -48,22 +45,6 @@ class CustomLoginView(LoginView):
 class CustomLogoutView(LogoutView):
     """Log out the user via POST request and redirect to the login page."""
     next_page = reverse_lazy('accounts:login')
-
-
-class DashboardView(LoginRequiredMixin, TemplateView):
-    """Render the main system dashboard for authenticated users."""
-    template_name = 'dashboard/dashboard.html'
-
-    def get_context_data(self, **kwargs):
-        """Show license deadlines with links to the matching inventory filters."""
-        context = super().get_context_data(**kwargs)
-        filters = License.status_filters(timezone.localdate())
-        context["deadlines"] = License.objects.aggregate(
-            expired=Count("pk", filter=filters[License.Status.EXPIRED]),
-            critical=Count("pk", filter=filters[License.Status.CRITICAL]),
-            soon=Count("pk", filter=filters[License.Status.SOON]),
-        )
-        return context
 
 
 class CustomPasswordChangeView(LoginRequiredMixin, PasswordChangeView):

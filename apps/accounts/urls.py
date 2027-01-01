@@ -1,8 +1,8 @@
 from django.urls import path
+from apps.dashboard.views import DashboardView
 from .views import (
     CustomLoginView,
     CustomLogoutView,
-    DashboardView,
     CustomPasswordChangeView,
     UserListView,
     UserCreateView,

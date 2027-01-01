@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from django.utils import timezone
 from django.shortcuts import get_object_or_404, redirect, render
 from django.core.paginator import Paginator
 from django.db.models import Q
@@ -158,6 +161,12 @@ def asset_list(request):
     search_query = request.GET.get("q", "").strip()
     category_id = request.GET.get("category", "")
     status = request.GET.get("status", "")
+    review = request.GET.get("review", "")
+    if review == "serial":
+        assets = assets.filter(Q(serial_number__isnull=True) | Q(serial_number=""))
+    elif review == "warranty":
+        today = timezone.localdate()
+        assets = assets.filter(warranty_end_date__range=(today, today + timedelta(days=30)))
 
     # Apply filters
     if search_query:
@@ -299,6 +308,7 @@ def asset_list(request):
         "categories": categories,
         "search_query": search_query,
         "selected_category": category_id,
+        "selected_review": review,
         "selected_status": status,
         "status_choices": Asset.Status.choices,
 

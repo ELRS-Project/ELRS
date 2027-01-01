@@ -1,0 +1,11 @@
+<div class="breakdown">
+    {% for group in groups %}
+        <a class="bar-row" href="{{ group.url }}">
+            <span class="text-truncate" title="{{ group.label }}">{{ group.label }}</span>
+            <div class="track"><div style="width:{{ group.percent }}%"></div></div>
+            <strong>{{ group.count }}</strong>
+        </a>
+    {% empty %}
+        <p class="empty">No records to display.</p>
+    {% endfor %}
+</div>

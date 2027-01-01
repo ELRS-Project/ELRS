@@ -39,6 +39,11 @@
             <option value="">All licenses</option>
             <option value="free" {% if selected_usage == "free" %}selected{% endif %}>Below limit</option>
             <option value="full" {% if selected_usage == "full" %}selected{% endif %}>At limit</option>
+            <option value="used" {% if selected_usage == "used" %}selected{% endif %}>In use</option>
+            <option value="unused" {% if selected_usage == "unused" %}selected{% endif %}>Unused</option>
+            {% if request.user.is_it_manager %}
+                <option value="inactive" {% if selected_usage == "inactive" %}selected{% endif %}>Assigned to inactive employees</option>
+            {% endif %}
         </select>
     </div>
     <div class="col-md-6 col-lg-4 d-flex gap-2">
