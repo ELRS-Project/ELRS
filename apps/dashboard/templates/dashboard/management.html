@@ -1,0 +1,81 @@
+<div class="row g-3 mb-3">
+    {% for label, total, active, caption, route, icon in cards %}
+        <div class="{% if user.is_admin %}col-6 col-lg-3{% else %}col-12 col-sm-4{% endif %}">
+            <a class="surface metric {{ icon }}" href="{% url route %}">
+                <div class="d-flex justify-content-between align-items-center gap-1">
+                    <span class="fw-semibold">{{ label }}</span>
+                    {% include "dashboard/icon.html" %}
+                </div>
+                <strong class="metric-number">{{ total }}</strong>
+                <div class="d-flex justify-content-between subtle">{{ active }} {{ caption }} <span aria-hidden="true">→</span></div>
+            </a>
+        </div>
+    {% endfor %}
+</div>
+<div class="row g-3">
+    <div class="col-xl-7">
+        {% include "dashboard/equipment.html" %}
+    </div>
+    <div class="col-xl-5">
+        <section class="surface">
+            <div class="cap"><h2>Top 5 licenses by usage</h2><a href="{% url 'licenses:license_list' %}">All licenses →</a></div>
+            <div class="usage-list">
+                {% for row in utilization %}
+                    <a class="usage" href="{% url 'licenses:license_detail' row.license.pk %}">
+                        <div class="d-flex gap-2 align-items-baseline">
+                            <span class="text-truncate fw-semibold">{{ row.license.name }}</span>
+                            <span class="subtle ms-auto text-nowrap">{{ row.license.used_seats }}/{{ row.license.seat_limit }} {{ row.license.unit_label }}</span>
+                            <strong class="percent">{{ row.percent }}%</strong>
+                        </div>
+                        <div class="track"><div class="bg-{{ row.color }}" style="width:{{ row.percent }}%"></div></div>
+                    </a>
+                {% empty %}
+                    <p class="empty">No valid licenses are in use.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+    <div class="{% if user.is_admin %}col-lg-7{% else %}col-12{% endif %}">
+        <section class="surface">
+            <div class="cap"><h2>Requires attention</h2><span class="subtle">Open a filtered list</span></div>
+            <div class="attention">
+                {% for label, count, level, url in alerts %}
+                    <a class="line" href="{{ url }}">
+                        <i class="dot text-{{ level }}"></i><span>{{ label }}</span>
+                        <strong class="ms-auto">{{ count }}</strong><span aria-hidden="true" class="subtle">›</span>
+                    </a>
+                {% empty %}
+                    <p class="text-success mb-0">No outstanding issues require your attention.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+    {% if user.is_admin %}
+        <div class="col-lg-5">
+            <section class="surface">
+                <div class="cap"><h2>Active employees</h2><a href="{% url 'employees:employee_list' %}?status=active">All active →</a></div>
+                {% include "dashboard/bars.html" with groups=departments %}
+            </section>
+        </div>
+    {% endif %}
+    <div class="col-lg-6">
+        {% include "dashboard/deadlines.html" with items=license_dates software=True %}
+    </div>
+    <div class="col-lg-6">
+        {% include "dashboard/deadlines.html" with items=warranty_dates software=False %}
+    </div>
+    <div class="col-lg-6">
+        {% include "dashboard/recent_assets.html" %}
+    </div>
+    <div class="col-lg-6">
+        <section class="surface">
+            <div class="cap"><h2>Recent license changes</h2><a href="{% url 'licenses:license_list' %}">All licenses →</a></div>
+            {% for event in recent_changes %}
+                <a class="line" href="{% url 'licenses:license_detail' event.license_id %}#license-history">
+                    <div class="text-truncate"><strong>{{ event.license.name }}</strong><small>{{ event.get_action_type_display }} · {{ event.username }}</small></div>
+                    <span class="subtle ms-auto text-nowrap">{{ event.renewal_date|date:"j M Y" }}</span>
+                </a>
+            {% empty %}<p class="empty">No license changes recorded.</p>{% endfor %}
+        </section>
+    </div>
+</div>

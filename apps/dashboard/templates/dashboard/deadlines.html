@@ -1,0 +1,36 @@
+<section class="surface">
+    <div class="cap">
+        <h2>{% if software %}License expirations{% else %}Warranty expirations{% endif %}</h2>
+        <span class="subtle">Next 30 days</span>
+    </div>
+    {% for row in items %}
+        <div class="line">
+            {% if software %}
+                <a class="text-truncate me-auto" href="{% url 'licenses:license_detail' row.item.pk %}">
+                    <strong>{{ row.item.name }}</strong><small>{{ row.date|date:"j M Y" }} · #{{ row.item.pk }}</small>
+                </a>
+            {% else %}
+                <a class="text-truncate me-auto" href="{% url 'assets:asset_detail' row.item.pk %}">
+                    <strong>{{ row.item.manufacturer }} {{ row.item.model }}</strong>
+                    <small>{{ row.date|date:"j M Y" }} · {{ row.item.asset_tag }}</small>
+                </a>
+            {% endif %}
+            <span class="time-chip {% if row.days <= 7 %}near{% endif %}">
+                {% if row.days == 0 %}Today{% elif row.days == 1 %}Tomorrow{% else %}{{ row.days }} days{% endif %}
+            </span>
+            {% if software and user.is_admin %}
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'licenses:license_renew' row.item.pk %}">Renew</a>
+            {% endif %}
+        </div>
+    {% empty %}
+        <p class="empty">No expirations in the next 30 days.</p>
+    {% endfor %}
+    <div class="mt-3 small">
+        {% if software %}
+            <a href="{% url 'licenses:license_list' %}?status=critical">0–7 days ({{ deadlines.critical }}) →</a>
+            <a class="ms-3" href="{% url 'licenses:license_list' %}?status=soon">8–30 days ({{ deadlines.soon }}) →</a>
+        {% else %}
+            <a href="{% url 'assets:asset_list' %}?review=warranty">All upcoming warranties →</a>
+        {% endif %}
+    </div>
+</section>

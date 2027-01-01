@@ -1,0 +1,13 @@
+<span class="symbol" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        {% if icon == "people" %}
+            <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v1"/>
+        {% elif icon == "device" %}
+            <rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4M7 21h10"/>
+        {% elif icon == "key" %}
+            <path d="M12 14a6 6 0 1 0-2-2l-7 7v3h4v-3h3v-3z"/><circle cx="16.5" cy="7.5" r="1"/>
+        {% else %}
+            <circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3"/><path d="M5 19a8 8 0 0 1 14 0"/>
+        {% endif %}
+    </svg>
+</span>

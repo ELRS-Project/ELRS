@@ -1,0 +1,9 @@
+<section class="surface">
+    <div class="cap"><h2>Recently added equipment</h2><a href="{% url 'assets:asset_list' %}">All equipment →</a></div>
+    {% for asset in recent_assets %}
+        <a class="line" href="{% url 'assets:asset_detail' asset.pk %}">
+            <div class="text-truncate"><strong>{{ asset.manufacturer }} {{ asset.model }}</strong><small>{{ asset.asset_tag }} · {{ asset.category.name }}</small></div>
+            <span class="subtle ms-auto text-nowrap">{{ asset.created_at|date:"j M Y" }}</span>
+        </a>
+    {% empty %}<p class="empty">No equipment registered.</p>{% endfor %}
+</section>
