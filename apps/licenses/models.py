@@ -91,7 +91,6 @@ class License(models.Model):
         OEM = "OEM", "OEM"
         VOLUME_LICENSE = "VOLUME_LICENSE", "Volume License"
 
-    # Each entry defines the allowed form fields and the allocation rule shown to IT.
     ASSIGNMENT_RULES = {
         LicenseType.PER_USER: (("employees",), "One seat per employee."),
         LicenseType.PER_DEVICE: (("assets",), "One seat per device."),

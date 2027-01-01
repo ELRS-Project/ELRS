@@ -377,7 +377,6 @@ class Command(BaseCommand):
             ("Lenovo", "Flex System x240", "Blade Servers"),
         ]
 
-        # Example CPU configurations for testing core-based licensing.
         cores_by_model = {
             "Latitude 5540": 10, "EliteBook 840 G10": 12, "ThinkPad T14": 8,
             "MacBook Air M3": 8, "ExpertBook B5": 8, "OptiPlex 7010": 6,
@@ -407,6 +406,9 @@ class Command(BaseCommand):
         ]
 
         server_ids = AssetCategory.server_category_ids()
+        # Keep a few warranties visible in the dashboard's rolling 30-day window.
+        warranty_examples = {"EliteBook 840 G10": 3, "ThinkPad T14": 7, "OptiPlex 7010": 21}
+        today = timezone.localdate()
         for index, (manufacturer, model, category_name) in enumerate(assets_data):
             purchase_date = (
                 date(2020, 1, 1) + timedelta(days=index * 45)
@@ -419,6 +421,9 @@ class Command(BaseCommand):
                 if purchase_date and index % 4 != 0
                 else None
             )
+            if model in warranty_examples:
+                warranty_end_date = today + timedelta(days=warranty_examples[model])
+                purchase_date = warranty_end_date - timedelta(days=365 * 3)
 
             purchase_price = (
                 Decimal(500 + index * 125)
@@ -470,8 +475,6 @@ class Command(BaseCommand):
             status=Asset.Status.ACTIVE, asset_tag__startswith="ELRS-",
         ).values_list("asset_tag", "pk"))
 
-        # Offsets are relative to the run date so expired and upcoming examples stay useful.
-        # Each row contains product, vendor, type, period, limit, start, end and targets.
         samples = [
             ("Microsoft 365 Business Standard", "Microsoft", kind.PER_USER, period.ANNUAL_SUBSCRIPTION,
              12, -300, 65, {"employees": [1, 2, 3, 4, 6, 7, 8, 9]}),
@@ -519,7 +522,6 @@ class Command(BaseCommand):
              6, 14, 379, {}),
         ]
 
-        # Annual contracts with earlier terms, oldest limit first.
         history = {
             "Microsoft 365 Business Standard": [6, 8],
             "PyCharm Pro": [1],
