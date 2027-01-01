@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Equipment history - {{ asset.asset_tag }} - ELRS{% endblock %}
+
+{% block content %}
+<div class="py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Equipment history</h2>
+            <p class="text-muted mb-0">
+                Complete history of {{ asset.asset_tag }}
+                — {{ asset.manufacturer }} {{ asset.model }}
+            </p>
+        </div>
+
+        <a href="{% url 'assets:asset_detail' asset.pk %}"
+           class="btn btn-outline-secondary">
+            Back to equipment
+        </a>
+    </div>
+
+    {% if history_items %}
+        <div class="card shadow-sm">
+            <div class="card-body">
+                {% for item in history_items %}
+                    <div class="d-flex gap-3 mb-4">
+                        <div>
+                            {% if item.event_type == "Assignment" %}
+                                <span class="badge bg-primary">
+                                    Assignment
+                                </span>
+                            {% elif item.event_type == "Maintenance" %}
+                                <span class="badge bg-warning text-dark">
+                                    Maintenance
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ item.title }}</h6>
+
+                                    <p class="text-muted small mb-1">
+                                        {{ item.date|date:"Y-m-d H:i" }}
+                                    </p>
+
+                                    {% if item.end_date %}
+                                        <p class="text-muted small mb-1">
+                                            End date:
+                                            {{ item.end_date|date:"Y-m-d H:i" }}
+                                        </p>
+                                    {% endif %}
+
+                                    <span class="badge bg-light text-dark border">
+                                        {{ item.status }}
+                                    </span>
+                                </div>
+
+                                <a href="{{ item.url }}"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    Details
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if not forloop.last %}
+                        <hr>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    {% else %}
+        <div class="card shadow-sm">
+            <div class="card-body text-center text-muted py-5">
+                No history records found for this equipment.
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

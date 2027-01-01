@@ -1,0 +1,40 @@
+{% for assignment in page_obj %}
+    <tr>
+        <td>
+            <a href="{% url 'employees:employee_detail' assignment.employee.pk %}"
+               class="table-link">
+                {{ assignment.employee.first_name }}
+                {{ assignment.employee.last_name }}
+            </a>
+        </td>
+
+        <td>
+            {{ assignment.assigned_at|date:"Y-m-d H:i" }}
+        </td>
+
+        <td>
+            {{ assignment.returned_at|date:"Y-m-d H:i"|default:"—" }}
+        </td>
+
+        <td>
+            {% if assignment.returned_at %}
+                <span class="badge bg-secondary">Returned</span>
+            {% else %}
+                <span class="badge bg-success">Active</span>
+            {% endif %}
+        </td>
+
+        <td class="text-center">
+            <a href="{% url 'assignments:assignment_detail' assignment.pk %}"
+               class="btn btn-sm btn-outline-secondary">
+                Details
+            </a>
+        </td>
+    </tr>
+{% empty %}
+    <tr>
+        <td colspan="5" class="text-center text-muted py-4">
+            {{ table_empty_message }}
+        </td>
+    </tr>
+{% endfor %}

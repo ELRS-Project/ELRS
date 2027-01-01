@@ -1,0 +1,87 @@
+<div class="row g-3">
+    <div class="col-md-6">
+        <label for="id_q" class="form-label">Search</label>
+        <input
+            type="text"
+            name="q"
+            id="id_q"
+            class="form-control"
+            placeholder="Asset tag, manufacturer, model or title"
+            value="{{ search_query }}"
+        >
+    </div>
+
+    <div class="col-md-3">
+        <label for="id_maintenance_type" class="form-label">Type</label>
+        <select name="maintenance_type"
+                id="id_maintenance_type"
+                class="form-select">
+            <option value="">All types</option>
+            {% for value, label in filter_form.fields.maintenance_type.choices %}
+                {% if value %}
+                    <option value="{{ value }}"
+                        {% if selected_maintenance_type == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endif %}
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <label for="id_status" class="form-label">Status</label>
+        <select name="status" id="id_status" class="form-select">
+            <option value="">All statuses</option>
+            {% for value, label in filter_form.fields.status.choices %}
+                {% if value %}
+                    <option value="{{ value }}"
+                        {% if selected_status == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endif %}
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-md-3">
+        <label for="id_date_from" class="form-label">
+            Reported date from
+        </label>
+        <input
+            type="date"
+            name="date_from"
+            id="id_date_from"
+            class="form-control"
+            value="{{ date_from|date:'Y-m-d'|default:'' }}"
+        >
+    </div>
+
+    <div class="col-md-3">
+        <label for="id_date_to" class="form-label">
+            Reported date to
+        </label>
+        <input
+            type="date"
+            name="date_to"
+            id="id_date_to"
+            class="form-control"
+            value="{{ date_to|date:'Y-m-d'|default:'' }}"
+        >
+    </div>
+
+    <div class="col-md-6 d-flex align-items-end">
+        <div class="d-flex gap-2 w-100">
+            <button type="submit"
+                    class="btn btn-primary flex-grow-1">
+                Filter
+            </button>
+
+            <a href="{% url 'maintenance:maintenance_list' %}"
+               class="btn btn-outline-secondary">
+                Reset
+            </a>
+        </div>
+    </div>
+</div>
