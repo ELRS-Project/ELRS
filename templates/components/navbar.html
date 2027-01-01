@@ -1,7 +1,8 @@
 {% if not request.user.is_authenticated or not request.user.must_change_password %}
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+<nav class="navbar navbar-expand-xl navbar-dark bg-dark mb-4">
     <div class="container">
         <a class="navbar-brand fw-bold" href="{% url 'accounts:dashboard' %}">ELRS</a>
+        <span class="ms-auto me-3 d-xl-none">{% include "components/utc_clock.html" %}</span>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar">
             <span class="navbar-toggler-icon"></span>
         </button>
@@ -39,7 +40,8 @@
                     </li>
                 </ul>
 
-                <div class="d-flex align-items-center gap-3">
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <span class="d-none d-xl-inline">{% include "components/utc_clock.html" %}</span>
                     <span class="navbar-text text-white">
                         {{ request.user.username }} <span class="badge bg-secondary">{{ request.user.get_role_display }}</span>
                     </span>
@@ -49,6 +51,8 @@
                         <button type="submit" class="btn btn-outline-light btn-sm">Log out</button>
                     </form>
                 </div>
+            {% else %}
+                <span class="ms-auto d-none d-xl-inline">{% include "components/utc_clock.html" %}</span>
             {% endif %}
         </div>
     </div>

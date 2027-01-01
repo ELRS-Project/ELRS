@@ -9,6 +9,11 @@
     <!-- Tom Select CSS -->
     <link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
     <style>
+        .utc-clock {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.5px;
+        }
+
         .searchable-select,
         .ts-wrapper {
             width: 100%;
@@ -62,6 +67,17 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
+            const clocks = document.querySelectorAll(".utc-clock");
+            if (clocks.length) {
+                function updateUTCClock() {
+                    const time = new Date().toISOString().slice(11, 19);
+                    clocks.forEach(clock => clock.textContent = time);
+                }
+
+                updateUTCClock();
+                setInterval(updateUTCClock, 1000);
+            }
+
             document.querySelectorAll(".searchable-select").forEach(function (element) {
                 new TomSelect(element, {
                     create: false,
